@@ -17,7 +17,7 @@ function ProtectedLayout({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center gap-3 bg-[#F2F8F5] text-sm text-[#748078]">
+      <div className="flex min-h-dvh items-center justify-center gap-3 bg-background text-sm text-muted-foreground">
         <Spinner size="md" />
         <span>Verifying RuleCanvas session...</span>
       </div>
@@ -63,7 +63,23 @@ export function App() {
                 }
               />
               <Route
+                path="/policies/:id/studio"
+                element={
+                  <ProtectedLayout>
+                    <PolicyStudioPage />
+                  </ProtectedLayout>
+                }
+              />
+              <Route
                 path="/drift"
+                element={
+                  <ProtectedLayout>
+                    <DriftLabPage />
+                  </ProtectedLayout>
+                }
+              />
+              <Route
+                path="/policies/:id/drift"
                 element={
                   <ProtectedLayout>
                     <DriftLabPage />

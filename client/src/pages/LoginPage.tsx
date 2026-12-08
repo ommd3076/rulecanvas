@@ -21,7 +21,7 @@ const DEMO_ACCOUNTS = [
     name: 'Elena Vance',
     email: 'admin@ennorm.io',
     pass: 'Admin@123',
-    summary: 'Full governance, RBAC administration, compile, publish, and adjudication',
+    summary: 'Governance, RBAC, publish, and escalation adjudication',
     icon: ShieldCheck,
   },
   {
@@ -30,7 +30,7 @@ const DEMO_ACCOUNTS = [
     name: 'Marcus Chen',
     email: 'architect@ennorm.io',
     pass: 'Architect@123',
-    summary: 'Author Policy Graphs, run 4-Point Safety Checker, publish, and simulate drift',
+    summary: 'Author Policy Graphs, 4-point safety check, and drift replay',
     icon: Workflow,
   },
   {
@@ -39,7 +39,7 @@ const DEMO_ACCOUNTS = [
     name: 'Priya Nair',
     email: 'reviewer@ennorm.io',
     pass: 'Reviewer@123',
-    summary: 'Inspect rule traces and adjudicate Escalation Review Queue cases',
+    summary: 'Audit rule traces and adjudicate Escalation Review Queue cases',
     icon: UserCheck,
   },
 ];
@@ -106,8 +106,8 @@ export function LoginPage() {
       if (mode === 'login') {
         const user = await login(email, password);
         toast.add({
-          title: `Signed in as ${user.name}`,
-          description: `Active role: ${user.role}`,
+          title: `Welcome back, ${user.name}`,
+          description: `Signed in as ${user.role.toUpperCase()}`,
           type: 'success',
         });
       } else {
@@ -148,42 +148,40 @@ export function LoginPage() {
   const isEdgeActive = (id: string) => activePreview.activeEdges.includes(id);
 
   return (
-    <div className="min-h-dvh bg-[#F2F8F5] px-4 py-8 text-[#18221D] sm:px-6 lg:py-10">
+    <div className="min-h-dvh bg-background px-4 py-8 text-foreground sm:px-6 lg:py-10">
       <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.15fr_0.95fr] lg:items-start">
-        {/* Left: Product Positioning, Interactive PanelUI Flow Preview & Quick Role Access */}
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-[#18221D] text-[#30C777]">
+            <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-surface text-foreground">
               <Activity className="size-5" aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-semibold text-[#18221D]">
+                <h1 className="text-xl font-semibold text-foreground">
                   RuleCanvas by ENNORM
                 </h1>
                 <Badge variant="success" size="sm" dot="pulse">
                   Deterministic Engine
                 </Badge>
               </div>
-              <p className="text-sm text-[#748078]">
-                Decision Automation Compiler & Policy Governance Console
+              <p className="text-sm text-muted-foreground">
+                Decision Automation Compiler &amp; Policy Governance Console
               </p>
             </div>
           </div>
 
           <div className="flex flex-col gap-2">
-            <h2 className="text-2xl font-semibold text-[#18221D]">
+            <h2 className="text-2xl font-semibold text-foreground">
               Compile, verify, and govern enterprise decision policies with zero guesswork.
             </h2>
-            <p className="max-w-2xl text-sm leading-relaxed text-[#748078]">
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
               Every policy graph passes a 4-point static safety check, freezes under a canonical
               SHA-256 version fingerprint, replays against historical receipts in shadow mode, and
               routes escalations to human reviewers.
             </p>
           </div>
 
-          {/* Interactive PanelUI Flow Preview Card */}
-          <Card size="sm" className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+          <Card size="sm" className="rounded-2xl border-border bg-card shadow-none">
             <Card.Header className="pb-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Card.Title className="text-sm">Live Policy Graph Routing</Card.Title>
@@ -213,10 +211,10 @@ export function LoginPage() {
               <Flow
                 label="Interactive Policy Graph preview"
                 fitViewOnMount
-                fitViewPadding={24}
+                fitViewPadding={28}
                 panOnDrag={false}
                 zoomOnPinch={false}
-                className="h-56 rounded-xl border-[#E4EBE6] bg-[#F2F8F5]"
+                className="h-56 rounded-xl border border-border bg-background"
               >
                 <Flow.Background variant="dots" gap={20} />
 
@@ -225,7 +223,7 @@ export function LoginPage() {
                   position={{ x: 16, y: 84 }}
                   draggable={false}
                   shape="pill"
-                  className="border-[#E4EBE6] bg-white shadow-none"
+                  className="border-border bg-popover text-popover-foreground shadow-none"
                 >
                   <Flow.Handle id="next" position="right" />
                   <Flow.NodeContent className="px-3 py-2">
@@ -237,7 +235,7 @@ export function LoginPage() {
                   id="p_watch"
                   position={{ x: 155, y: 68 }}
                   draggable={false}
-                  className="w-40 border-[#E4EBE6] bg-white shadow-none"
+                  className="w-40 border-border bg-popover text-popover-foreground shadow-none"
                 >
                   <Flow.Handle id="in" position="left" />
                   <Flow.Handle id="true" position="right" offset={0.33} />
@@ -246,7 +244,7 @@ export function LoginPage() {
                     <Flow.NodeTitle className="text-xs">Watchlist</Flow.NodeTitle>
                   </Flow.NodeHeader>
                   <Flow.NodeContent className="px-3 py-1.5">
-                    <Flow.NodeDescription className="font-mono text-[11px]">
+                    <Flow.NodeDescription className="font-mono text-[11px] text-muted-foreground">
                       sanction == true
                     </Flow.NodeDescription>
                   </Flow.NodeContent>
@@ -256,7 +254,7 @@ export function LoginPage() {
                   id="p_cap"
                   position={{ x: 365, y: 112 }}
                   draggable={false}
-                  className="w-36 border-[#E4EBE6] bg-white shadow-none"
+                  className="w-36 border-border bg-popover text-popover-foreground shadow-none"
                 >
                   <Flow.Handle id="in" position="left" />
                   <Flow.Handle id="true" position="right" offset={0.33} />
@@ -265,7 +263,7 @@ export function LoginPage() {
                     <Flow.NodeTitle className="text-xs">Wire Cap</Flow.NodeTitle>
                   </Flow.NodeHeader>
                   <Flow.NodeContent className="px-3 py-1.5">
-                    <Flow.NodeDescription className="font-mono text-[11px]">
+                    <Flow.NodeDescription className="font-mono text-[11px] text-muted-foreground">
                       usd &gt;= 50000
                     </Flow.NodeDescription>
                   </Flow.NodeContent>
@@ -275,7 +273,7 @@ export function LoginPage() {
                   id="p_block"
                   position={{ x: 375, y: 14 }}
                   draggable={false}
-                  className="border-[#E4EBE6] bg-white shadow-none"
+                  className="border-border bg-popover text-popover-foreground shadow-none"
                 >
                   <Flow.Handle id="in" position="left" />
                   <Flow.NodeContent className="px-3 py-1.5">
@@ -287,7 +285,7 @@ export function LoginPage() {
                   id="p_hold"
                   position={{ x: 560, y: 74 }}
                   draggable={false}
-                  className="border-[#E4EBE6] bg-white shadow-none"
+                  className="border-border bg-popover text-popover-foreground shadow-none"
                 >
                   <Flow.Handle id="in" position="left" />
                   <Flow.NodeContent className="px-3 py-1.5">
@@ -299,7 +297,7 @@ export function LoginPage() {
                   id="p_clear"
                   position={{ x: 560, y: 146 }}
                   draggable={false}
-                  className="border-[#E4EBE6] bg-white shadow-none"
+                  className="border-border bg-popover text-popover-foreground shadow-none"
                 >
                   <Flow.Handle id="in" position="left" />
                   <Flow.NodeContent className="px-3 py-1.5">
@@ -310,88 +308,72 @@ export function LoginPage() {
                 <Flow.Edge
                   from="p_start.next"
                   to="p_watch.in"
-                  variant="smoothstep"
-                  arrow
-                  animated={isEdgeActive('ingress-watchlist')}
                   color={isEdgeActive('ingress-watchlist') ? 'primary' : undefined}
+                  animated={isEdgeActive('ingress-watchlist')}
                 />
                 <Flow.Edge
                   from="p_watch.true"
                   to="p_block.in"
-                  variant="smoothstep"
-                  arrow
-                  animated={isEdgeActive('watchlist-block')}
+                  label="TRUE"
                   color={isEdgeActive('watchlist-block') ? 'destructive' : undefined}
+                  animated={isEdgeActive('watchlist-block')}
                 />
                 <Flow.Edge
                   from="p_watch.false"
                   to="p_cap.in"
-                  variant="smoothstep"
-                  arrow
+                  label="FALSE"
+                  color={isEdgeActive('watchlist-cap') ? 'success' : undefined}
                   animated={isEdgeActive('watchlist-cap')}
-                  color={isEdgeActive('watchlist-cap') ? 'primary' : undefined}
                 />
                 <Flow.Edge
                   from="p_cap.true"
                   to="p_hold.in"
-                  variant="smoothstep"
-                  arrow
-                  animated={isEdgeActive('cap-hold')}
+                  label="TRUE"
                   color={isEdgeActive('cap-hold') ? 'warning' : undefined}
+                  animated={isEdgeActive('cap-hold')}
                 />
                 <Flow.Edge
                   from="p_cap.false"
                   to="p_clear.in"
-                  variant="smoothstep"
-                  arrow
-                  animated={isEdgeActive('cap-clear')}
+                  label="FALSE"
                   color={isEdgeActive('cap-clear') ? 'success' : undefined}
+                  animated={isEdgeActive('cap-clear')}
                 />
               </Flow>
             </Card.Content>
           </Card>
 
-          <div className="flex flex-col gap-2.5">
-            <p className="text-xs font-medium text-[#748078]">
-              One-click workspace access (Express Session + Passport + JWT)
-            </p>
-            <div className="grid gap-2.5">
-              {DEMO_ACCOUNTS.map((acct, index) => {
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              One-Click Demo Personas (Pre-Seeded MongoDB Accounts)
+            </span>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {DEMO_ACCOUNTS.map((acct) => {
                 const Icon = acct.icon;
                 return (
                   <motion.button
                     key={acct.email}
                     type="button"
-                    disabled={submitting}
-                    onClick={() => handleDemoSignIn(acct.email, acct.pass)}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.25,
-                      delay: index * 0.05,
-                      ease: [0.23, 1, 0.32, 1],
-                    }}
+                    whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.985 }}
-                    className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E4EBE6] bg-white p-3.5 text-left transition-colors duration-150 hover:border-[#30C777] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30C777] disabled:opacity-60"
+                    onClick={() => handleDemoSignIn(acct.email, acct.pass)}
+                    disabled={submitting}
+                    className="flex flex-col items-start justify-between rounded-2xl border border-border bg-card p-3.5 text-left transition-colors hover:border-foreground/25 hover:bg-surface disabled:opacity-50"
                   >
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#F2F8F5] text-[#18221D]">
-                        <Icon className="size-4" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-[#18221D]">{acct.name}</span>
-                          <Badge variant={acct.badgeVariant} size="sm">
-                            {acct.role}
-                          </Badge>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-[#748078]">{acct.summary}</p>
-                        <p className="mt-1 font-mono text-[11px] text-[#748078]">
-                          {acct.email}
-                        </p>
-                      </div>
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <Badge variant={acct.badgeVariant} size="sm">
+                        {acct.role}
+                      </Badge>
+                      <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
                     </div>
-                    <ArrowRight className="size-4 shrink-0 text-[#748078]" aria-hidden="true" />
+                    <div className="mt-2.5">
+                      <div className="text-sm font-semibold text-foreground">{acct.name}</div>
+                      <div className="font-mono text-[11px] text-muted-foreground">{acct.email}</div>
+                    </div>
+                    <div className="mt-2 flex items-center gap-1 text-xs font-medium text-foreground">
+                      <span>Sign in as {acct.role}</span>
+                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                    </div>
                   </motion.button>
                 );
               })}
@@ -399,11 +381,10 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Right: Auth Card */}
-        <Card className="rounded-2xl border-[#E4EBE6] bg-white shadow-none lg:sticky lg:top-8">
+        <Card className="rounded-2xl border-border bg-card shadow-none">
           <Card.Header>
             <Card.Title className="flex items-center gap-2 text-lg">
-              <KeyRound className="size-4 text-[#30C777]" aria-hidden="true" />
+              <KeyRound className="size-4 text-success" aria-hidden="true" />
               Operator Authentication
             </Card.Title>
             <Card.Description>
@@ -420,7 +401,7 @@ export function LoginPage() {
               }}
               variant="segmented"
             >
-              <Tabs.List className="w-full bg-[#F2F8F5]">
+              <Tabs.List className="w-full bg-surface">
                 <Tabs.Trigger value="login" className="flex-1">
                   Sign In
                 </Tabs.Trigger>
@@ -490,7 +471,7 @@ export function LoginPage() {
                 loading={submitting}
                 shape="pill"
                 size="lg"
-                className="mt-2 w-full bg-[#18221D] text-white hover:bg-[#27362E]"
+                className="mt-2 w-full"
               >
                 {mode === 'login' ? 'Sign In to Workspace' : 'Create Account & Sign In'}
               </Button>

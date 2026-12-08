@@ -8,8 +8,8 @@ import {
   ShieldCheck,
   Workflow,
 } from 'lucide-react';
-import { BarChart } from '@/components/panelui/bar-chart';
 import { Badge } from '@/components/panelui/badge';
+import { BarChart } from '@/components/panelui/bar-chart';
 import { Button } from '@/components/panelui/button';
 import { Card } from '@/components/panelui/card';
 import { Frame } from '@/components/panelui/frame';
@@ -65,7 +65,7 @@ export function OverviewPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center gap-3 text-sm text-[#748078]">
+      <div className="flex min-h-[40vh] items-center justify-center gap-3 text-sm text-muted-foreground">
         <Spinner size="md" />
         <span>Loading policy governance telemetry...</span>
       </div>
@@ -92,33 +92,31 @@ export function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-[#18221D]">
+          <h1 className="text-2xl font-semibold text-foreground">
             Operations Overview
           </h1>
-          <p className="mt-1 text-sm text-[#748078]">
-            Deterministic policy execution, version fingerprints, and human escalation throughput.
+          <p className="mt-1 text-sm text-muted-foreground">
+            Deterministic policy execution volume, compilation health, and escalation triage across ENNORM domains.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
-            variant="outline"
+            variant="secondary"
             shape="pill"
             render={<Link to="/drift" />}
             nativeButton={false}
-            className="border-[#E4EBE6] bg-white text-[#18221D]"
           >
             <GitCompareArrows className="size-4" aria-hidden="true" />
-            Run Shadow Drift
+            Shadow Drift Lab
           </Button>
           <Button
+            variant="default"
             shape="pill"
             render={<Link to="/studio" />}
             nativeButton={false}
-            className="bg-[#18221D] text-white hover:bg-[#27362E]"
           >
             <Workflow className="size-4" aria-hidden="true" />
             Open Policy Studio
@@ -126,11 +124,10 @@ export function OverviewPage() {
         </div>
       </div>
 
-      {/* PanelUI KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi surface className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+        <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
           <Kpi.Header>
-            <Kpi.Title>Total Decision Receipts</Kpi.Title>
+            <Kpi.Title>Total Decisions</Kpi.Title>
             <Kpi.Icon tone="good">
               <CheckCircle2 />
             </Kpi.Icon>
@@ -146,7 +143,7 @@ export function OverviewPage() {
           <Kpi.Footer>Reproducible SHA-256 receipts</Kpi.Footer>
         </Kpi>
 
-        <Kpi surface className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+        <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
           <Kpi.Header>
             <Kpi.Title>Auto-Cleared Rate</Kpi.Title>
             <Kpi.Icon tone="good">
@@ -164,7 +161,7 @@ export function OverviewPage() {
           <Kpi.Footer>Instant straight-through settlement</Kpi.Footer>
         </Kpi>
 
-        <Kpi surface className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+        <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
           <Kpi.Header>
             <Kpi.Title>Pending Escalations</Kpi.Title>
             <Kpi.Icon tone={totals.pendingReviews > 0 ? 'bad' : 'good'}>
@@ -180,7 +177,7 @@ export function OverviewPage() {
               size="sm"
               render={<Link to="/audit?tab=escalations" />}
               nativeButton={false}
-              className="h-auto p-0 text-xs text-[#7A5600]"
+              className="h-auto p-0 text-xs text-warning-foreground"
             >
               Open queue
             </Button>
@@ -188,7 +185,7 @@ export function OverviewPage() {
           <Kpi.Footer>{totals.escalatedCount} total escalated runs</Kpi.Footer>
         </Kpi>
 
-        <Kpi surface className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+        <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
           <Kpi.Header>
             <Kpi.Title>Regulatory / Claim Blocks</Kpi.Title>
             <Kpi.Icon tone="neutral">
@@ -203,13 +200,12 @@ export function OverviewPage() {
               Enforced
             </Badge>
           </Kpi.Content>
-          <Kpi.Footer>Watchlist & waiting-period stops</Kpi.Footer>
+          <Kpi.Footer>Watchlist &amp; waiting-period stops</Kpi.Footer>
         </Kpi>
       </div>
 
-      {/* Explicit PanelUI BarChart & PieChart Row */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="min-w-0 overflow-hidden rounded-2xl border-[#E4EBE6] bg-white shadow-none lg:col-span-8">
+        <Card className="min-w-0 overflow-hidden rounded-2xl border-border bg-card shadow-none lg:col-span-8">
           <Card.Content className="pt-6">
             <BarChart
               data={chartSeries}
@@ -247,7 +243,7 @@ export function OverviewPage() {
           </Card.Content>
         </Card>
 
-        <Card className="min-w-0 overflow-hidden rounded-2xl border-[#E4EBE6] bg-white shadow-none lg:col-span-4">
+        <Card className="min-w-0 overflow-hidden rounded-2xl border-border bg-card shadow-none lg:col-span-4">
           <Card.Content className="pt-6">
             <PieChart
               data={pieData.length > 0 ? pieData : [{ label: 'Empty', value: 1, color: 'primary' }]}
@@ -267,27 +263,26 @@ export function OverviewPage() {
         </Card>
       </div>
 
-      {/* Active Policies + Recent Decision Receipts */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <Frame className="rounded-2xl border-[#E4EBE6] bg-[#EAF2ED]">
+          <Frame className="rounded-2xl border-border bg-surface">
             <Frame.Header>
               <Frame.Title>Active Enterprise Policies</Frame.Title>
               <Frame.Action>{policies.length} deployed</Frame.Action>
             </Frame.Header>
-            <Frame.Panel className="rounded-t-2xl border-[#E4EBE6] bg-white">
+            <Frame.Panel className="rounded-t-2xl border-border bg-card">
               {policies.map((p) => {
                 const safetyValid = p.lastCompileReport?.valid ?? true;
                 return (
                   <Frame.Row key={p._id} className="items-start justify-between gap-3 py-3.5">
                     <Frame.Content>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Frame.Title className="font-semibold text-[#18221D]">{p.name}</Frame.Title>
+                        <Frame.Title className="font-semibold text-foreground">{p.name}</Frame.Title>
                         <Badge variant="info" size="sm" className="font-mono">
                           Live v{p.activeVersion}
                         </Badge>
                       </div>
-                      <Frame.Description className="mt-0.5 text-xs text-[#748078]">
+                      <Frame.Description className="mt-0.5 text-xs text-muted-foreground">
                         {p.domain} · {p.nodes.length} nodes · {p.stats?.totalRuns ?? 0} receipts
                       </Frame.Description>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -295,7 +290,7 @@ export function OverviewPage() {
                           {safetyValid ? '4/4 Safety Checks Pass' : 'Safety Issues'}
                         </Badge>
                         {p.activeHash && (
-                          <span className="font-mono text-[11px] text-[#748078]">
+                          <span className="font-mono text-[11px] text-muted-foreground">
                             sha256:{p.activeHash.slice(0, 12)}…
                           </span>
                         )}
@@ -303,12 +298,11 @@ export function OverviewPage() {
                     </Frame.Content>
                     <Frame.Actions>
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         shape="pill"
-                        render={<Link to={`/studio?policy=${p._id}`} />}
+                        render={<Link to={`/policies/${p._id}/studio`} />}
                         nativeButton={false}
-                        className="border-[#E4EBE6] bg-white text-[#18221D]"
                       >
                         Studio
                         <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -321,7 +315,7 @@ export function OverviewPage() {
           </Frame>
         </div>
 
-        <Card className="rounded-2xl border-[#E4EBE6] bg-white shadow-none lg:col-span-7">
+        <Card className="rounded-2xl border-border bg-card shadow-none lg:col-span-7">
           <Card.Header className="pb-3">
             <Card.Title className="text-base">Recent Decision Receipts</Card.Title>
             <Card.Description>Click any receipt to inspect its deterministic rule trace.</Card.Description>
@@ -354,11 +348,11 @@ export function OverviewPage() {
                     onClick={() => setSelectedRun(run)}
                     className="cursor-pointer"
                   >
-                    <Table.Cell className="font-medium text-[#18221D]">
+                    <Table.Cell className="font-medium text-foreground">
                       <div className="max-w-[180px] truncate">{run.slug}</div>
-                      <div className="text-[11px] text-[#748078]">v{run.policyVersion}</div>
+                      <div className="text-[11px] text-muted-foreground">v{run.policyVersion}</div>
                     </Table.Cell>
-                    <Table.Cell className="font-mono text-xs text-[#18221D]">
+                    <Table.Cell className="font-mono text-xs text-foreground">
                       {run.outcome}
                     </Table.Cell>
                     <Table.Cell>
@@ -366,10 +360,10 @@ export function OverviewPage() {
                         {run.decisionStatus}
                       </Badge>
                     </Table.Cell>
-                    <Table.Cell className="font-mono text-xs text-[#748078]">
+                    <Table.Cell className="font-mono text-xs text-muted-foreground">
                       {run.policyHash.slice(0, 10)}…
                     </Table.Cell>
-                    <Table.Cell align="end" className="font-mono text-xs text-[#748078]">
+                    <Table.Cell align="end" className="font-mono text-xs text-muted-foreground">
                       {run.trace.length}
                     </Table.Cell>
                   </Table.Row>
@@ -380,7 +374,6 @@ export function OverviewPage() {
         </Card>
       </div>
 
-      {/* Decision Receipt Inspector Sheet */}
       <Sheet side="right" open={Boolean(selectedRun)} onOpenChange={(open) => !open && setSelectedRun(null)}>
         <Sheet.Content className="w-[min(32rem,92vw)]">
           {selectedRun && (
@@ -400,14 +393,14 @@ export function OverviewPage() {
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-semibold text-[#748078]">Input Payload</h3>
-                  <pre className="mt-1.5 overflow-auto rounded-xl border border-[#E4EBE6] bg-[#F2F8F5] p-3 font-mono text-xs text-[#18221D]">
+                  <h3 className="text-xs font-semibold text-muted-foreground">Input Payload</h3>
+                  <pre className="mt-1.5 overflow-auto rounded-xl border border-border bg-code p-3 font-mono text-xs text-code-foreground">
                     {JSON.stringify(selectedRun.inputPayload, null, 2)}
                   </pre>
                 </div>
 
                 <div>
-                  <h3 className="mb-2 text-xs font-semibold text-[#748078]">
+                  <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
                     Deterministic Path Trace ({selectedRun.trace.length} steps)
                   </h3>
                   <Steps orientation="vertical" value={selectedRun.trace.length - 1}>
