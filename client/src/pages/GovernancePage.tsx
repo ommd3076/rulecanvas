@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Copy, KeyRound, Play, ShieldCheck, Users } from 'lucide-react';
+import { Check, Copy, KeyRound, Play, ShieldCheck, Users } from 'lucide-react';
 import { Alert } from '@/components/panelui/alert';
 import { Badge } from '@/components/panelui/badge';
 import { Button } from '@/components/panelui/button';
-import { Card } from '@/components/panelui/card';
 import { Field } from '@/components/panelui/field';
-import { Frame } from '@/components/panelui/frame';
 import { Select } from '@/components/panelui/select';
 import { Spinner } from '@/components/panelui/spinner';
 import { Switch } from '@/components/panelui/switch';
@@ -58,6 +56,7 @@ export function GovernancePage() {
   >({});
 
   const [activeToken, setActiveToken] = useState<string>(jwtToken || '');
+  const [copiedToken, setCopiedToken] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState('treasury-aml-wire');
   const [payloadText, setPayloadText] = useState(SAMPLE_PAYLOADS['treasury-aml-wire']);
   const [apiResponse, setApiResponse] = useState<{
@@ -100,6 +99,7 @@ export function GovernancePage() {
     try {
       const tok = await mintToken();
       setActiveToken(tok);
+      setCopiedToken(false);
       toast.add({
         title: 'Stateless JWT minted',
         description: 'Valid for 12h against POST /api/v1/evaluate/:slug',
@@ -113,7 +113,9 @@ export function GovernancePage() {
   const handleCopyToken = async () => {
     if (!activeToken) return;
     await navigator.clipboard.writeText(activeToken);
+    setCopiedToken(true);
     toast.add({ title: 'JWT copied to clipboard', type: 'info' });
+    window.setTimeout(() => setCopiedToken(false), 1800);
   };
 
   const handleSendJwtEvaluate = async () => {
@@ -135,9 +137,8 @@ export function GovernancePage() {
       const res = await api.evaluateLiveJwt(selectedSlug, tokenToUse, parsed);
       setApiResponse(res);
       toast.add({
-        title: res.ok
-          ? `Decision Receipt Created (${res.data?.receipt?.outcome})`
-          : `API returned HTTP ${res.status}`,
+        title: res.ok ? 'Decision receipt created' : `HTTP ${res.status}`,
+        description: res.ok ? `${res.data?.receipt?.outcome} · ${res.data?.receipt?.decisionStatus}` : undefined,
         type: res.ok ? 'success' : 'warning',
       });
     } finally {
@@ -150,14 +151,14 @@ export function GovernancePage() {
       const res = await api.users.updateRole(id, role, active);
       setUsers((prev) => prev.map((u) => (u.id === id ? res.user : u)));
       toast.add({
-        title: 'RBAC permissions updated',
+        title: 'RBAC updated',
         description: `${res.user.email} is now ${res.user.role}`,
         type: 'success',
       });
     } catch (err: any) {
       toast.add({
         title: 'Role update blocked',
-        description: err?.message || 'Unable to modify user permissions.',
+        description: err?.message || 'Unable to modify permissions.',
         type: 'destructive',
       });
     }
@@ -167,36 +168,38 @@ export function GovernancePage() {
     return (
       <div className="flex min-h-[40vh] items-center justify-center gap-3 text-sm text-muted-foreground">
         <Spinner size="md" />
-        <span>Loading Governance &amp; Security Telemetry...</span>
+        <span>Loading governance &amp; RBAC telemetry...</span>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">
+        <h1 className="text-xl font-semibold text-foreground">
           Governance, RBAC &amp; Live JWT API
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage role permissions, inspect MongoDB-backed Express sessions, and invoke the stateless
-          JWT Decision API with live rate-limit headers.
+        <p className="text-xs text-muted-foreground">
+          Role-based access control, persisted MongoDB sessions, rate limits, and stateless Bearer API evaluation
         </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="rounded-2xl border-border bg-card shadow-none lg:col-span-7">
-          <Card.Header>
-            <Card.Title className="flex items-center gap-2 text-base">
+        {/* Left: Stateless JWT Decision API Console */}
+        <section className="flex flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-7">
+          <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+            <div className="flex items-center gap-2">
               <KeyRound className="size-4 text-success" aria-hidden="true" />
-              Live Stateless JWT Decision API Tester
-            </Card.Title>
-            <Card.Description>
-              Calls <code className="font-mono">POST /api/v1/evaluate/:slug</code> with a signed
-              Bearer JWT and persists a live Decision Receipt.
-            </Card.Description>
-          </Card.Header>
-          <Card.Content className="flex flex-col gap-4">
+              <h2 className="text-sm font-semibold text-foreground">
+                Stateless JWT Decision API
+              </h2>
+            </div>
+            <code className="font-mono text-xs text-muted-foreground">
+              POST /api/v1/evaluate/:slug
+            </code>
+          </div>
+
+          <div className="flex flex-col gap-4 p-5">
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" shape="pill" variant="secondary" onClick={handleMintToken}>
                 <KeyRound className="size-3.5" aria-hidden="true" />
@@ -204,13 +207,17 @@ export function GovernancePage() {
               </Button>
               {activeToken && (
                 <Button size="sm" shape="pill" variant="ghost" onClick={handleCopyToken}>
-                  <Copy className="size-3.5" aria-hidden="true" />
-                  Copy Token
+                  {copiedToken ? (
+                    <Check className="size-3.5 text-success" aria-hidden="true" />
+                  ) : (
+                    <Copy className="size-3.5" aria-hidden="true" />
+                  )}
+                  {copiedToken ? 'Copied' : 'Copy Token'}
                 </Button>
               )}
               {activeToken && (
-                <Badge variant="info" size="sm" className="max-w-xs truncate font-mono">
-                  Bearer {activeToken.slice(0, 26)}…
+                <Badge variant="outline" size="sm" className="max-w-[210px] truncate font-mono">
+                  Bearer {activeToken.slice(0, 20)}…
                 </Badge>
               )}
             </div>
@@ -229,7 +236,7 @@ export function GovernancePage() {
                   if (SAMPLE_PAYLOADS[slug]) setPayloadText(SAMPLE_PAYLOADS[slug]);
                 }}
               >
-                <Select.Trigger>
+                <Select.Trigger className="h-9 w-full rounded-lg">
                   <Select.Value />
                 </Select.Trigger>
                 <Select.Content>
@@ -252,15 +259,15 @@ export function GovernancePage() {
               />
             </Field>
 
-            <div className="flex items-center justify-between gap-3">
-              <Button shape="pill" loading={sendingJwt} onClick={handleSendJwtEvaluate}>
+            <div>
+              <Button shape="pill" size="sm" loading={sendingJwt} onClick={handleSendJwtEvaluate}>
                 <Play className="size-3.5" aria-hidden="true" />
                 Send Stateless JWT Request
               </Button>
             </div>
 
             {apiResponse && (
-              <div className="rounded-xl border border-border bg-code p-3.5">
+              <div className="rounded-lg border border-border bg-code p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant={apiResponse.ok ? 'success' : 'destructive'} size="sm">
                     HTTP {apiResponse.status}
@@ -276,63 +283,62 @@ export function GovernancePage() {
                 </pre>
               </div>
             )}
-          </Card.Content>
-        </Card>
+          </div>
+        </section>
 
-        <Card className="rounded-2xl border-border bg-card shadow-none lg:col-span-5">
-          <Card.Header>
-            <Card.Title className="flex items-center gap-2 text-base">
+        {/* Right: Single-Layer Session & Rate-Limit Telemetry */}
+        <section className="flex flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+            <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-success" aria-hidden="true" />
-              Session &amp; Rate-Limit Telemetry
-            </Card.Title>
-            <Card.Description>
-              Stateful dashboard session store (connect-mongo) and API quota windows.
-            </Card.Description>
-          </Card.Header>
-          <Card.Content className="flex flex-col gap-4">
-            <Frame className="rounded-xl border-border bg-surface">
-              <Frame.Header>
-                <Frame.Title>Current Express Session</Frame.Title>
-                <Frame.Action>
-                  <Badge variant="success" size="sm" dot>
-                    Active
-                  </Badge>
-                </Frame.Action>
-              </Frame.Header>
-              <Frame.Panel className="bg-card">
-                <Frame.Row className="justify-between text-xs">
-                  <span className="text-muted-foreground">Session ID</span>
-                  <span className="font-mono text-foreground">{sessionId || 'Active Cookie'}</span>
-                </Frame.Row>
-                <Frame.Row className="justify-between text-xs">
-                  <span className="text-muted-foreground">Authenticated User</span>
-                  <span className="font-mono text-foreground">{user?.email}</span>
-                </Frame.Row>
-                <Frame.Row className="justify-between text-xs">
-                  <span className="text-muted-foreground">RBAC Role</span>
-                  <Badge variant="info" size="sm" className="capitalize">
-                    {user?.role}
-                  </Badge>
-                </Frame.Row>
-              </Frame.Panel>
-            </Frame>
+              <h2 className="text-sm font-semibold text-foreground">
+                Session &amp; Rate Limits
+              </h2>
+            </div>
+            <Badge variant="success" size="sm" dot>
+              Active
+            </Badge>
+          </div>
 
+          <div className="divide-y divide-border">
+            <div className="flex items-center justify-between gap-3 px-5 py-3 text-xs">
+              <span className="text-muted-foreground">Session ID</span>
+              <span className="truncate font-mono text-foreground">{sessionId || 'Active Cookie'}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-5 py-3 text-xs">
+              <span className="text-muted-foreground">Operator</span>
+              <span className="font-mono text-foreground">{user?.email}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-5 py-3 text-xs">
+              <span className="text-muted-foreground">RBAC Role</span>
+              <Badge variant="info" size="sm" className="capitalize">
+                {user?.role}
+              </Badge>
+            </div>
+          </div>
+
+          <div className="border-t border-border px-5 py-3.5">
+            <h3 className="mb-2.5 text-xs font-medium text-muted-foreground">
+              Rate-Limit Quotas
+            </h3>
             <div className="flex flex-col gap-2">
-              <h3 className="text-xs font-semibold text-muted-foreground">
-                Active Rate-Limit Policies
-              </h3>
               {Object.entries(rateLimits).map(([key, cfg]) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between rounded-lg border border-border bg-surface px-3.5 py-2.5 text-xs"
                 >
                   <div>
                     <div className="font-mono font-medium text-foreground">{cfg.scope}</div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-[11px] text-muted-foreground tabular-nums">
                       Window: {Math.round(cfg.windowMs / 60000)} min
                     </div>
                   </div>
-                  <Usage limit={cfg.limit} value={key === 'evaluate' ? 1 : 2} label={`${cfg.scope} quota`} state="active">
+                  <Usage
+                    limit={cfg.limit}
+                    value={key === 'evaluate' ? 1 : 2}
+                    label={`${cfg.scope} quota`}
+                    state="active"
+                  >
                     <Usage.Trigger variant="pill" />
                     <Usage.Content>
                       <Usage.Summary label={cfg.scope} unit="req" />
@@ -349,40 +355,41 @@ export function GovernancePage() {
                 </div>
               ))}
             </div>
-          </Card.Content>
-        </Card>
+          </div>
+        </section>
       </div>
 
-      <Card className="rounded-2xl border-border bg-card shadow-none">
-        <Card.Header>
-          <Card.Title className="flex items-center gap-2 text-base">
+      {/* RBAC & MongoDB Session Tables */}
+      <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <div className="flex items-center gap-2">
             <Users className="size-4 text-info" aria-hidden="true" />
-            RBAC User &amp; Session Administration
-          </Card.Title>
-          <Card.Description>
-            Role-Based Access Control enforced across Express middleware and MongoDB sessions.
-          </Card.Description>
-        </Card.Header>
-        <Card.Content>
+            <h2 className="text-sm font-semibold text-foreground">
+              RBAC Operators &amp; Persisted Sessions
+            </h2>
+          </div>
+        </div>
+
+        <div className="p-5">
           {!isAdmin ? (
             <Alert tone="info" variant="plain">
               <Alert.Icon />
               <Alert.Title>Administrator permission required</Alert.Title>
               <Alert.Description>
-                You are signed in as <strong>{user?.role}</strong>. Sign in as{' '}
-                <code className="font-mono">admin@ennorm.io</code> to manage team roles and inspect
-                all MongoDB Express sessions.
+                Signed in as <strong>{user?.role}</strong>. Sign in as{' '}
+                <code className="font-mono">admin@ennorm.io</code> to manage roles and inspect all
+                persisted MongoDB Express sessions.
               </Alert.Description>
             </Alert>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
               <Table density="compact" framed>
                 <Table.Header>
                   <Table.Row>
                     <Table.Head>Operator</Table.Head>
                     <Table.Head>Department</Table.Head>
                     <Table.Head>RBAC Role</Table.Head>
-                    <Table.Head>Account Active</Table.Head>
+                    <Table.Head>Active</Table.Head>
                     <Table.Head align="end">Last Login</Table.Head>
                   </Table.Row>
                 </Table.Header>
@@ -430,7 +437,7 @@ export function GovernancePage() {
                           label={`Toggle ${u.email} active status`}
                         />
                       </Table.Cell>
-                      <Table.Cell align="end" className="font-mono text-xs text-muted-foreground">
+                      <Table.Cell align="end" className="font-mono text-xs text-muted-foreground tabular-nums">
                         {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : 'Never'}
                       </Table.Cell>
                     </Table.Row>
@@ -439,7 +446,7 @@ export function GovernancePage() {
               </Table>
 
               <div>
-                <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
+                <h3 className="mb-2 text-xs font-medium text-muted-foreground">
                   Persisted MongoDB Sessions ({sessions.length})
                 </h3>
                 <Table density="compact" framed maxHeight="220px">
@@ -464,7 +471,7 @@ export function GovernancePage() {
                         <Table.Cell className="font-mono text-xs text-muted-foreground">
                           {s.passportUserId || '—'}
                         </Table.Cell>
-                        <Table.Cell align="end" className="font-mono text-xs text-muted-foreground">
+                        <Table.Cell align="end" className="font-mono text-xs text-muted-foreground tabular-nums">
                           {new Date(s.expires).toLocaleString()}
                         </Table.Cell>
                       </Table.Row>
@@ -474,8 +481,8 @@ export function GovernancePage() {
               </div>
             </div>
           )}
-        </Card.Content>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

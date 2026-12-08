@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Search, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Search } from 'lucide-react';
 import { Alert } from '@/components/panelui/alert';
 import { AlertDialog } from '@/components/panelui/alert-dialog';
 import { Badge } from '@/components/panelui/badge';
 import { Button } from '@/components/panelui/button';
-import { Card } from '@/components/panelui/card';
 import { Chip } from '@/components/panelui/chip';
 import { Field } from '@/components/panelui/field';
 import { Input } from '@/components/panelui/input';
@@ -138,7 +137,7 @@ export function AuditQueuePage() {
     if (reviewerNote.trim().length < 3) {
       toast.add({
         title: 'Reviewer note required',
-        description: 'Enter at least 3 characters explaining the compliance decision.',
+        description: 'Enter at least 3 characters explaining the decision.',
         type: 'warning',
       });
       return;
@@ -167,18 +166,18 @@ export function AuditQueuePage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">
-            Audit Ledger &amp; Escalation Queue
+          <h1 className="text-xl font-semibold text-foreground">
+            Audit Ledger &amp; Escalations
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Immutable decision receipts with SHA-256 policy fingerprints and human escalation adjudication.
+          <p className="text-xs text-muted-foreground">
+            Immutable SHA-256 execution receipts and compliance review queue
           </p>
         </div>
 
-        <div className="w-60">
+        <div className="w-56">
           <Select
             value={slugFilter}
             items={[
@@ -187,7 +186,7 @@ export function AuditQueuePage() {
             ]}
             onValueChange={(v) => v && setSlugFilter(v)}
           >
-            <Select.Trigger aria-label="Filter by Policy">
+            <Select.Trigger size="sm" aria-label="Filter by Policy">
               <Select.Value />
             </Select.Trigger>
             <Select.Content>
@@ -216,7 +215,7 @@ export function AuditQueuePage() {
             Audit Ledger <Tabs.Badge>{runs.length}</Tabs.Badge>
           </Tabs.Trigger>
           <Tabs.Trigger value="escalations">
-            Escalation Review Queue{' '}
+            Escalation Queue{' '}
             <Tabs.Badge>
               {reviews.filter((r) => r.reviewStatus === 'PENDING_REVIEW').length}
             </Tabs.Badge>
@@ -224,49 +223,47 @@ export function AuditQueuePage() {
         </Tabs.List>
 
         <Tabs.Content value="ledger">
-          <Card className="rounded-2xl border-border bg-card shadow-none">
-            <Card.Header>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="w-full max-w-xs">
-                  <Input.Group>
-                    <Input.Addon>
-                      <Search />
-                    </Input.Addon>
-                    <Input
-                      value={searchText}
-                      onChange={(e) => setSearchText(e.target.value)}
-                      placeholder="Search outcome, hash, or actor..."
-                      aria-label="Search audit receipts"
-                    />
-                  </Input.Group>
-                </div>
-
-                <Chip.Group
-                  multiple={false}
-                  value={[statusFilter]}
-                  onValueChange={(vals) => {
-                    const next = vals[0] || 'all';
-                    setStatusFilter(next);
-                  }}
-                  aria-label="Filter decision status"
-                >
-                  <Chip value="all" size="sm">
-                    All
-                  </Chip>
-                  <Chip value="APPROVED" size="sm" color="success">
-                    Approved
-                  </Chip>
-                  <Chip value="ESCALATED" size="sm" color="warning">
-                    Escalated
-                  </Chip>
-                  <Chip value="BLOCKED" size="sm" color="destructive">
-                    Blocked
-                  </Chip>
-                </Chip.Group>
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <div className="w-full max-w-xs">
+                <Input.Group>
+                  <Input.Addon>
+                    <Search />
+                  </Input.Addon>
+                  <Input
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    placeholder="Search outcome, hash, or actor…"
+                    aria-label="Search audit receipts"
+                  />
+                </Input.Group>
               </div>
-            </Card.Header>
 
-            <Card.Content className="flex flex-col gap-4">
+              <Chip.Group
+                multiple={false}
+                value={[statusFilter]}
+                onValueChange={(vals) => {
+                  const next = vals[0] || 'all';
+                  setStatusFilter(next);
+                }}
+                aria-label="Filter decision status"
+              >
+                <Chip value="all" size="sm">
+                  All
+                </Chip>
+                <Chip value="APPROVED" size="sm" color="success">
+                  Approved
+                </Chip>
+                <Chip value="ESCALATED" size="sm" color="warning">
+                  Escalated
+                </Chip>
+                <Chip value="BLOCKED" size="sm" color="destructive">
+                  Blocked
+                </Chip>
+              </Chip.Group>
+            </div>
+
+            <div className="flex flex-col gap-3 p-3.5">
               {loading ? (
                 <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
                   <Spinner size="md" />
@@ -277,11 +274,11 @@ export function AuditQueuePage() {
                     <Table.Header>
                       <Table.Row>
                         <Table.Head>Timestamp</Table.Head>
-                        <Table.Head>Policy &amp; Version</Table.Head>
+                        <Table.Head>Policy</Table.Head>
                         <Table.Head>Outcome</Table.Head>
                         <Table.Head>Status</Table.Head>
-                        <Table.Head>SHA-256 Fingerprint</Table.Head>
-                        <Table.Head>Review State</Table.Head>
+                        <Table.Head>Hash</Table.Head>
+                        <Table.Head>Review</Table.Head>
                         <Table.Head align="end">Steps</Table.Head>
                       </Table.Row>
                     </Table.Header>
@@ -292,12 +289,12 @@ export function AuditQueuePage() {
                           onClick={() => openReceiptSheet(run)}
                           className="cursor-pointer"
                         >
-                          <Table.Cell className="font-mono text-xs text-muted-foreground">
+                          <Table.Cell className="font-mono text-xs text-muted-foreground tabular-nums">
                             {new Date(run.createdAt).toLocaleString()}
                           </Table.Cell>
                           <Table.Cell>
                             <div className="text-xs font-medium text-foreground">{run.slug}</div>
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="font-mono text-[11px] text-muted-foreground">
                               v{run.policyVersion} · {run.mode}
                             </div>
                           </Table.Cell>
@@ -309,13 +306,13 @@ export function AuditQueuePage() {
                               {run.decisionStatus}
                             </Badge>
                           </Table.Cell>
-                          <Table.Cell className="font-mono text-xs text-info-foreground">
-                            {run.policyHash.slice(0, 14)}…
+                          <Table.Cell className="font-mono text-xs text-muted-foreground">
+                            {run.policyHash.slice(0, 12)}…
                           </Table.Cell>
                           <Table.Cell className="font-mono text-xs text-muted-foreground">
                             {run.reviewStatus}
                           </Table.Cell>
-                          <Table.Cell align="end" className="font-mono text-xs text-muted-foreground">
+                          <Table.Cell align="end" className="font-mono text-xs text-muted-foreground tabular-nums">
                             {run.trace.length}
                           </Table.Cell>
                         </Table.Row>
@@ -334,8 +331,8 @@ export function AuditQueuePage() {
                   </Pagination>
                 </>
               )}
-            </Card.Content>
-          </Card>
+            </div>
+          </section>
         </Tabs.Content>
 
         <Tabs.Content value="escalations">
@@ -345,8 +342,7 @@ export function AuditQueuePage() {
                 <Alert.Icon />
                 <Alert.Title>Reviewer or Admin role required to adjudicate</Alert.Title>
                 <Alert.Description>
-                  You can inspect escalated rule traces below. Sign in as Reviewer or Admin to
-                  Approve, Reject, or Request Info.
+                  Sign in as Reviewer or Admin to Approve, Reject, or Request Info.
                 </Alert.Description>
               </Alert>
             </div>
@@ -356,6 +352,11 @@ export function AuditQueuePage() {
             lanes={lanes}
             height="34rem"
             label="Escalation Review Queue"
+            renderLaneFooter={(lane) =>
+              lane.cards.length === 0 ? (
+                <p className="py-4 text-center text-xs text-muted-foreground">No cases</p>
+              ) : null
+            }
             cardName={(card) => `${card.run.outcome} (${card.run.slug})`}
             onMove={(move) => {
               const targetLane = move.to.lane as ReviewStatus;
@@ -382,7 +383,7 @@ export function AuditQueuePage() {
                     <LaneBoard.Title className="text-sm font-semibold text-foreground">
                       {run.outcome}
                     </LaneBoard.Title>
-                    <LaneBoard.Meta className="text-xs font-semibold text-foreground">
+                    <LaneBoard.Meta className="font-mono text-xs font-semibold text-foreground tabular-nums">
                       {highlightMetric}
                     </LaneBoard.Meta>
                   </div>
@@ -392,7 +393,7 @@ export function AuditQueuePage() {
                   <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">
                     {run.reviewerNote ||
                       run.trace[run.trace.length - 2]?.details ||
-                      'Awaiting human adjudication'}
+                      'Awaiting human review'}
                   </p>
                   <LaneBoard.Row>
                     <LaneBoard.Tag
@@ -408,7 +409,7 @@ export function AuditQueuePage() {
                     >
                       {run.reviewStatus}
                     </LaneBoard.Tag>
-                    <LaneBoard.Meta className="text-[11px] text-muted-foreground">
+                    <LaneBoard.Meta className="text-[11px] text-muted-foreground tabular-nums">
                       {run.trace.length} steps
                     </LaneBoard.Meta>
                   </LaneBoard.Row>
@@ -432,21 +433,21 @@ export function AuditQueuePage() {
                   <Badge variant={statusBadgeVariant(selectedRun.decisionStatus)}>
                     {selectedRun.decisionStatus}
                   </Badge>
-                  <Badge variant="info" className="font-mono">
+                  <Badge variant="outline" className="font-mono">
                     sha256:{selectedRun.policyHash.slice(0, 16)}…
                   </Badge>
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-semibold text-muted-foreground">Input Payload</h3>
-                  <pre className="mt-1.5 overflow-auto rounded-xl border border-border bg-code p-3 font-mono text-xs text-code-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">Input Payload</h3>
+                  <pre className="mt-1.5 overflow-auto rounded-lg border border-border bg-code p-3 font-mono text-xs text-code-foreground">
                     {JSON.stringify(selectedRun.inputPayload, null, 2)}
                   </pre>
                 </div>
 
                 <div>
-                  <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
-                    Deterministic Rule Trace
+                  <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+                    Execution Trace
                   </h3>
                   <Steps orientation="vertical" value={selectedRun.trace.length - 1}>
                     {selectedRun.trace.map((step, idx) => (
@@ -468,87 +469,83 @@ export function AuditQueuePage() {
                 </div>
 
                 {selectedRun.reviewStatus !== 'NONE' && (
-                  <Card size="sm" className="rounded-2xl border-border bg-surface shadow-none">
-                    <Card.Header className="pb-2">
-                      <Card.Title className="flex items-center gap-1.5 text-sm">
-                        <ShieldAlert className="size-4 text-warning" aria-hidden="true" />
+                  <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-foreground">
                         Escalation Adjudication
-                      </Card.Title>
-                      <Card.Action>
-                        <Badge variant="outline" size="sm" className="font-mono">
-                          {selectedRun.reviewStatus}
-                        </Badge>
-                      </Card.Action>
-                    </Card.Header>
-                    <Card.Content className="flex flex-col gap-3">
-                      {selectedRun.reviewedBy && (
-                        <p className="text-xs text-muted-foreground">
-                          Last adjudicated by <strong className="text-foreground">{selectedRun.reviewedBy}</strong>
-                        </p>
-                      )}
+                      </span>
+                      <Badge variant="outline" size="sm" className="font-mono">
+                        {selectedRun.reviewStatus}
+                      </Badge>
+                    </div>
 
-                      <Field name="reviewerNote">
-                        <Field.Label required>Compliance Reviewer Note</Field.Label>
-                        <Textarea
-                          disabled={!canAdjudicate}
-                          value={reviewerNote}
-                          onChange={(e) => setReviewerNote(e.target.value)}
-                          placeholder="Record audit rationale for approving, rejecting, or requesting source documents..."
-                        />
-                      </Field>
+                    {selectedRun.reviewedBy && (
+                      <p className="text-xs text-muted-foreground">
+                        Last adjudicated by <strong className="text-foreground">{selectedRun.reviewedBy}</strong>
+                      </p>
+                    )}
 
-                      {canAdjudicate && (
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <Button
-                            size="sm"
-                            shape="pill"
-                            loading={adjudicating}
-                            onClick={() => handleAdjudicate('APPROVED')}
+                    <Field name="reviewerNote">
+                      <Field.Label required>Compliance Reviewer Note</Field.Label>
+                      <Textarea
+                        disabled={!canAdjudicate}
+                        value={reviewerNote}
+                        onChange={(e) => setReviewerNote(e.target.value)}
+                        placeholder="Record audit rationale before approving, rejecting, or requesting documents…"
+                      />
+                    </Field>
+
+                    {canAdjudicate && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          size="sm"
+                          shape="pill"
+                          loading={adjudicating}
+                          onClick={() => handleAdjudicate('APPROVED')}
+                        >
+                          <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          shape="pill"
+                          variant="secondary"
+                          loading={adjudicating}
+                          onClick={() => handleAdjudicate('INFO_REQUESTED')}
+                        >
+                          Request Info
+                        </Button>
+
+                        <AlertDialog>
+                          <AlertDialog.Trigger
+                            render={
+                              <Button
+                                size="sm"
+                                shape="pill"
+                                variant="destructive"
+                                loading={adjudicating}
+                              />
+                            }
                           >
-                            <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                            Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            shape="pill"
-                            variant="secondary"
-                            loading={adjudicating}
-                            onClick={() => handleAdjudicate('INFO_REQUESTED')}
-                          >
-                            Request Info
-                          </Button>
-
-                          <AlertDialog>
-                            <AlertDialog.Trigger
-                              render={
-                                <Button
-                                  size="sm"
-                                  shape="pill"
-                                  variant="destructive"
-                                  loading={adjudicating}
-                                />
-                              }
-                            >
-                              Reject
-                            </AlertDialog.Trigger>
-                            <AlertDialog.Content tone="destructive">
-                              <AlertDialog.Title>Confirm escalation rejection?</AlertDialog.Title>
-                              <AlertDialog.Description>
-                                Marking this receipt REJECTED records an immutable block rationale
-                                attributed to your compliance account.
-                              </AlertDialog.Description>
-                              <AlertDialog.Footer>
-                                <AlertDialog.Cancel />
-                                <AlertDialog.Action onClick={() => handleAdjudicate('REJECTED')}>
-                                  Confirm Reject
-                                </AlertDialog.Action>
-                              </AlertDialog.Footer>
-                            </AlertDialog.Content>
-                          </AlertDialog>
-                        </div>
-                      )}
-                    </Card.Content>
-                  </Card>
+                            Reject
+                          </AlertDialog.Trigger>
+                          <AlertDialog.Content tone="destructive">
+                            <AlertDialog.Title>Confirm escalation rejection?</AlertDialog.Title>
+                            <AlertDialog.Description>
+                              Rejecting records an immutable compliance block attributed to your
+                              reviewer account.
+                            </AlertDialog.Description>
+                            <AlertDialog.Footer>
+                              <AlertDialog.Cancel />
+                              <AlertDialog.Action onClick={() => handleAdjudicate('REJECTED')}>
+                                Reject Case
+                              </AlertDialog.Action>
+                            </AlertDialog.Footer>
+                          </AlertDialog.Content>
+                        </AlertDialog>
+                      </div>
+                    )}
+                  </div>
                 )}
               </Sheet.Body>
             </>

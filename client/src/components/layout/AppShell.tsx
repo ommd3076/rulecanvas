@@ -26,7 +26,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, shortcut: ['G', 'O'] as const },
   { to: '/studio', label: 'Policy Studio', icon: Workflow, shortcut: ['G', 'S'] as const },
   { to: '/drift', label: 'Drift Lab', icon: GitCompareArrows, shortcut: ['G', 'D'] as const },
-  { to: '/audit', label: 'Audit & Escalations', icon: Scale, shortcut: ['G', 'A'] as const },
+  { to: '/audit', label: 'Audit & Queue', icon: Scale, shortcut: ['G', 'A'] as const },
   { to: '/governance', label: 'Governance', icon: ShieldCheck, shortcut: ['G', 'G'] as const },
 ];
 
@@ -54,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (mounted) setPolicies(res.policies);
       })
       .catch(() => {
-        // Quick-jump policy entries are optional if offline.
+        // Policy quick-jumps remain optional on connectivity blips.
       });
     return () => {
       mounted = false;
@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     await logout();
     toast.add({
       title: 'Signed out',
-      description: 'Your Express session has been terminated.',
+      description: 'Express session closed.',
       type: 'info',
     });
     navigate('/login');
@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </NavRail.Header>
 
         <NavRail.Content>
-          <NavRail.Group label="Policy Platform">
+          <NavRail.Group label="Workspace">
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
               const active = isPathActive(location.pathname, to);
               return (
@@ -120,12 +120,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 render={
                   <Button
                     variant="ghost"
-                    className="h-auto w-full justify-start gap-2.5 rounded-xl px-2 py-1.5 text-left"
+                    className="h-auto w-full justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left"
                   />
                 }
               >
                 <Avatar name={user.name} size="xs" />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
                   {user.name}
                 </span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -143,7 +143,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Menu.Separator />
                 <Menu.Item variant="destructive" onClick={handleLogout}>
                   <LogOut />
-                  Sign Out
+                  Sign out
                 </Menu.Item>
               </Menu.Content>
             </Menu>
@@ -152,27 +152,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       </NavRail>
 
       <NavRail.Inset className="min-w-0 bg-background">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-background px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-12 items-center justify-between gap-3 border-b border-border bg-background px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
             <NavRail.Trigger className="md:hidden" />
-            <span className="truncate text-sm font-semibold text-foreground">{currentNav.label}</span>
-            <Badge variant="outline" size="sm" className="hidden font-mono sm:inline-flex">
-              ENNORM
-            </Badge>
+            <span className="truncate text-sm font-medium text-foreground">{currentNav.label}</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Button
               variant="secondary"
               size="sm"
-              shape="pill"
               onClick={() => setCmdOpen(true)}
               aria-label="Open command launcher"
-              className="gap-2 border border-border bg-card px-3 text-xs text-muted-foreground hover:text-foreground"
+              className="h-8 gap-2 rounded-lg border border-border bg-card px-2.5 text-xs font-normal text-muted-foreground hover:text-foreground"
             >
               <Search className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Search commands…</span>
-              <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="hidden sm:inline">Search…</span>
+              <kbd className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                 ⌘K
               </kbd>
             </Button>
@@ -184,8 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Button
                       variant="secondary"
                       size="sm"
-                      shape="pill"
-                      className="gap-2 border border-border bg-card ps-1.5 pe-3 text-foreground"
+                      className="h-8 gap-2 rounded-lg border border-border bg-card ps-1.5 pe-2.5 text-foreground"
                     />
                   }
                 >
@@ -197,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Menu.Group>
                     <Menu.GroupLabel>{user.email}</Menu.GroupLabel>
                     <Menu.Item disabled>
-                      Permission
+                      Role
                       <Badge variant={roleBadgeVariant} size="sm" className="ms-auto capitalize">
                         {user.role}
                       </Badge>
@@ -206,11 +201,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Menu.Separator />
                   <Menu.Item onClick={() => setCmdOpen(true)}>
                     <Search />
-                    Command Launcher
+                    Command launcher
                   </Menu.Item>
                   <Menu.Item variant="destructive" onClick={handleLogout}>
                     <LogOut />
-                    Sign Out
+                    Sign out
                   </Menu.Item>
                 </Menu.Content>
               </Menu>
@@ -218,7 +213,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="mx-auto max-w-[1380px] px-4 py-6 sm:px-6">{children}</div>
+        <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6">{children}</div>
       </NavRail.Inset>
 
       <Command.Dialog
@@ -228,11 +223,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         label="RuleCanvas Command Launcher"
       >
         <Command variant="compact">
-          <Command.Input placeholder="Jump to workspace, policy graph, or action…" />
+          <Command.Input placeholder="Jump to view, policy graph, or session action…" />
           <Command.List>
             <Command.Empty>No matching commands or policies.</Command.Empty>
 
-            <Command.Group heading="Workspace Navigation">
+            <Command.Group heading="Workspace">
               {NAV_ITEMS.map(({ to, label, icon: Icon, shortcut }) => (
                 <Command.Item
                   key={to}
@@ -247,7 +242,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Command.Group>
 
             {policies.length > 0 && (
-              <Command.Group heading="Enterprise Policies">
+              <Command.Group heading="Policy Graphs">
                 {policies.flatMap((policy) => [
                   <Command.Item
                     key={`studio-${policy._id}`}
@@ -256,16 +251,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                     subtitle={`Studio · v${policy.activeVersion}`}
                     onSelect={() => navigate(`/policies/${policy._id}/studio`)}
                   >
-                    Open {policy.name} in Studio
+                    {policy.name}
                   </Command.Item>,
                   <Command.Item
                     key={`drift-${policy._id}`}
                     value={`drift ${policy.name} ${policy.slug}`}
                     icon={<GitCompareArrows />}
-                    subtitle={`Shadow Replay · ${policy.domain}`}
+                    subtitle={`Drift Lab · ${policy.domain}`}
                     onSelect={() => navigate(`/policies/${policy._id}/drift`)}
                   >
-                    Inspect {policy.name} in Drift Lab
+                    Shadow drift · {policy.name}
                   </Command.Item>,
                 ])}
               </Command.Group>
@@ -278,12 +273,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 subtitle={user?.email}
                 onSelect={handleLogout}
               >
-                Sign Out of Workspace
+                Sign out
               </Command.Item>
             </Command.Group>
           </Command.List>
           <Command.Footer>
-            <span className="text-muted-foreground">RuleCanvas Deterministic Console</span>
+            <span className="text-muted-foreground">RuleCanvas</span>
             <Command.Keys keys={['Esc']} />
           </Command.Footer>
         </Command>

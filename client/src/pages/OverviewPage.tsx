@@ -1,25 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowUpRight,
-  CheckCircle2,
-  GitCompareArrows,
-  ShieldAlert,
-  ShieldCheck,
-  Workflow,
-} from 'lucide-react';
+import { ArrowUpRight, GitCompareArrows, Workflow } from 'lucide-react';
 import { Badge } from '@/components/panelui/badge';
 import { BarChart } from '@/components/panelui/bar-chart';
 import { Button } from '@/components/panelui/button';
-import { Card } from '@/components/panelui/card';
-import { Frame } from '@/components/panelui/frame';
-import { Kpi } from '@/components/panelui/kpi';
 import { PieChart } from '@/components/panelui/pie-chart';
 import { RollingNumber } from '@/components/panelui/rolling-number';
 import { Sheet } from '@/components/panelui/sheet';
 import { Spinner } from '@/components/panelui/spinner';
 import { Steps } from '@/components/panelui/steps';
 import { Table } from '@/components/panelui/table';
+import { MetricStrip } from '@/components/ui/MetricStrip';
 import { api } from '@/lib/api';
 import type { EvaluationRun, Policy } from '@/lib/types';
 
@@ -67,7 +58,7 @@ export function OverviewPage() {
     return (
       <div className="flex min-h-[40vh] items-center justify-center gap-3 text-sm text-muted-foreground">
         <Spinner size="md" />
-        <span>Loading policy governance telemetry...</span>
+        <span>Loading governance telemetry...</span>
       </div>
     );
   }
@@ -91,253 +82,211 @@ export function OverviewPage() {
   }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">
-            Operations Overview
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Deterministic policy execution volume, compilation health, and escalation triage across ENNORM domains.
+          <h1 className="text-xl font-semibold text-foreground">Operations Overview</h1>
+          <p className="text-xs text-muted-foreground">
+            Deterministic receipts, safety compliance, and escalation triage
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Button
             variant="secondary"
+            size="sm"
             shape="pill"
             render={<Link to="/drift" />}
             nativeButton={false}
           >
-            <GitCompareArrows className="size-4" aria-hidden="true" />
-            Shadow Drift Lab
+            <GitCompareArrows className="size-3.5" aria-hidden="true" />
+            Drift Lab
           </Button>
           <Button
             variant="default"
+            size="sm"
             shape="pill"
             render={<Link to="/studio" />}
             nativeButton={false}
           >
-            <Workflow className="size-4" aria-hidden="true" />
-            Open Policy Studio
+            <Workflow className="size-3.5" aria-hidden="true" />
+            Open Studio
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
-          <Kpi.Header>
-            <Kpi.Title>Total Decisions</Kpi.Title>
-            <Kpi.Icon tone="good">
-              <CheckCircle2 />
-            </Kpi.Icon>
-          </Kpi.Header>
-          <Kpi.Content>
-            <Kpi.Value>
-              <RollingNumber value={totals.totalDecisions} />
-            </Kpi.Value>
-            <Badge variant="success" size="sm">
-              100% deterministic
-            </Badge>
-          </Kpi.Content>
-          <Kpi.Footer>Reproducible SHA-256 receipts</Kpi.Footer>
-        </Kpi>
-
-        <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
-          <Kpi.Header>
-            <Kpi.Title>Auto-Cleared Rate</Kpi.Title>
-            <Kpi.Icon tone="good">
-              <ShieldCheck />
-            </Kpi.Icon>
-          </Kpi.Header>
-          <Kpi.Content>
-            <Kpi.Value>
-              <RollingNumber value={approvalRate} />%
-            </Kpi.Value>
-            <Badge variant="success" size="sm">
-              {totals.approvedCount} cleared
-            </Badge>
-          </Kpi.Content>
-          <Kpi.Footer>Instant straight-through settlement</Kpi.Footer>
-        </Kpi>
-
-        <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
-          <Kpi.Header>
-            <Kpi.Title>Pending Escalations</Kpi.Title>
-            <Kpi.Icon tone={totals.pendingReviews > 0 ? 'bad' : 'good'}>
-              <ShieldAlert />
-            </Kpi.Icon>
-          </Kpi.Header>
-          <Kpi.Content>
-            <Kpi.Value>
-              <RollingNumber value={totals.pendingReviews} />
-            </Kpi.Value>
-            <Button
-              variant="link"
-              size="sm"
-              render={<Link to="/audit?tab=escalations" />}
-              nativeButton={false}
-              className="h-auto p-0 text-xs text-warning-foreground"
-            >
-              Open queue
-            </Button>
-          </Kpi.Content>
-          <Kpi.Footer>{totals.escalatedCount} total escalated runs</Kpi.Footer>
-        </Kpi>
-
-        <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
-          <Kpi.Header>
-            <Kpi.Title>Regulatory / Claim Blocks</Kpi.Title>
-            <Kpi.Icon tone="neutral">
-              <ShieldAlert />
-            </Kpi.Icon>
-          </Kpi.Header>
-          <Kpi.Content>
-            <Kpi.Value>
-              <RollingNumber value={totals.blockedCount} />
-            </Kpi.Value>
-            <Badge variant="destructive" size="sm">
-              Enforced
-            </Badge>
-          </Kpi.Content>
-          <Kpi.Footer>Watchlist &amp; waiting-period stops</Kpi.Footer>
-        </Kpi>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="min-w-0 overflow-hidden rounded-2xl border-border bg-card shadow-none lg:col-span-8">
-          <Card.Content className="pt-6">
-            <BarChart
-              data={chartSeries}
-              xDataKey="day"
-              stacked
-              cornerRadius={4}
-              aspectRatio={2.3}
-              label="Decision Volume by Outcome"
-            >
-              <BarChart.Header
-                title="Decision Volume by Outcome"
-                value={<RollingNumber value={totals.totalDecisions} />}
-                caption="Daily receipts grouped by deterministic status"
-                legend
-                labels={{
-                  approved: 'Approved',
-                  escalated: 'Escalated',
-                  blocked: 'Blocked',
-                }}
-              />
-              <BarChart.Grid rows={4} />
-              <BarChart.Bar dataKey="approved" color="success" />
-              <BarChart.Bar dataKey="escalated" color="warning" />
-              <BarChart.Bar dataKey="blocked" color="destructive" />
-              <BarChart.XAxis />
-              <BarChart.YAxis />
-              <BarChart.Tooltip
-                labels={{
-                  approved: 'Approved',
-                  escalated: 'Escalated',
-                  blocked: 'Blocked',
-                }}
-              />
-            </BarChart>
-          </Card.Content>
-        </Card>
-
-        <Card className="min-w-0 overflow-hidden rounded-2xl border-border bg-card shadow-none lg:col-span-4">
-          <Card.Content className="pt-6">
-            <PieChart
-              data={pieData.length > 0 ? pieData : [{ label: 'Empty', value: 1, color: 'primary' }]}
-              innerRadius={0.58}
-              label="Outcome Distribution"
-            >
-              <PieChart.Header
-                title="Outcome Distribution"
-                value={`${approvalRate}%`}
-                caption="Auto-cleared share"
-              />
-              <PieChart.Slices cornerRadius={4} />
-              <PieChart.Center defaultLabel="Receipts" />
-              <PieChart.Legend />
-            </PieChart>
-          </Card.Content>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <Frame className="rounded-2xl border-border bg-surface">
-            <Frame.Header>
-              <Frame.Title>Active Enterprise Policies</Frame.Title>
-              <Frame.Action>{policies.length} deployed</Frame.Action>
-            </Frame.Header>
-            <Frame.Panel className="rounded-t-2xl border-border bg-card">
-              {policies.map((p) => {
-                const safetyValid = p.lastCompileReport?.valid ?? true;
-                return (
-                  <Frame.Row key={p._id} className="items-start justify-between gap-3 py-3.5">
-                    <Frame.Content>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Frame.Title className="font-semibold text-foreground">{p.name}</Frame.Title>
-                        <Badge variant="info" size="sm" className="font-mono">
-                          Live v{p.activeVersion}
-                        </Badge>
-                      </div>
-                      <Frame.Description className="mt-0.5 text-xs text-muted-foreground">
-                        {p.domain} · {p.nodes.length} nodes · {p.stats?.totalRuns ?? 0} receipts
-                      </Frame.Description>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <Badge variant={safetyValid ? 'success' : 'destructive'} size="sm" dot>
-                          {safetyValid ? '4/4 Safety Checks Pass' : 'Safety Issues'}
-                        </Badge>
-                        {p.activeHash && (
-                          <span className="font-mono text-[11px] text-muted-foreground">
-                            sha256:{p.activeHash.slice(0, 12)}…
-                          </span>
-                        )}
-                      </div>
-                    </Frame.Content>
-                    <Frame.Actions>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        shape="pill"
-                        render={<Link to={`/policies/${p._id}/studio`} />}
-                        nativeButton={false}
-                      >
-                        Studio
-                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                      </Button>
-                    </Frame.Actions>
-                  </Frame.Row>
-                );
-              })}
-            </Frame.Panel>
-          </Frame>
-        </div>
-
-        <Card className="rounded-2xl border-border bg-card shadow-none lg:col-span-7">
-          <Card.Header className="pb-3">
-            <Card.Title className="text-base">Recent Decision Receipts</Card.Title>
-            <Card.Description>Click any receipt to inspect its deterministic rule trace.</Card.Description>
-            <Card.Action>
-              <Button
-                variant="ghost"
-                size="sm"
-                render={<Link to="/audit" />}
-                nativeButton={false}
+      <MetricStrip
+        items={[
+          {
+            label: 'Total Decisions',
+            value: totals.totalDecisions,
+            meta: 'SHA-256 traced',
+            accent: 'neutral',
+          },
+          {
+            label: 'Auto-Cleared Rate',
+            value: approvalRate,
+            suffix: '%',
+            meta: `${totals.approvedCount} cleared`,
+            accent: 'success',
+          },
+          {
+            label: 'Pending Escalations',
+            value: totals.pendingReviews,
+            accent: totals.pendingReviews > 0 ? 'warning' : 'success',
+            meta: (
+              <Link
+                to="/audit?tab=escalations"
+                className="text-warning-foreground hover:underline"
               >
-                Full Ledger
-              </Button>
-            </Card.Action>
-          </Card.Header>
-          <Card.Content className="pt-0">
-            <Table density="compact" framed maxHeight="280px">
+                Open queue →
+              </Link>
+            ),
+          },
+          {
+            label: 'Policy Blocks',
+            value: totals.blockedCount,
+            meta: 'Terminal halts',
+            accent: 'destructive',
+          },
+        ]}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-5 lg:col-span-8">
+          <BarChart
+            data={chartSeries}
+            xDataKey="day"
+            stacked
+            cornerRadius={4}
+            aspectRatio={2.35}
+            label="Decision Volume by Outcome"
+          >
+            <BarChart.Header
+              title="Decision Volume"
+              value={<RollingNumber value={totals.totalDecisions} />}
+              caption="Daily receipts grouped by outcome"
+              legend
+              labels={{
+                approved: 'Approved',
+                escalated: 'Escalated',
+                blocked: 'Blocked',
+              }}
+            />
+            <BarChart.Grid rows={4} />
+            <BarChart.Bar dataKey="approved" color="success" />
+            <BarChart.Bar dataKey="escalated" color="warning" />
+            <BarChart.Bar dataKey="blocked" color="destructive" />
+            <BarChart.XAxis />
+            <BarChart.YAxis />
+            <BarChart.Tooltip
+              labels={{
+                approved: 'Approved',
+                escalated: 'Escalated',
+                blocked: 'Blocked',
+              }}
+            />
+          </BarChart>
+        </section>
+
+        <section className="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-5 lg:col-span-4">
+          <PieChart
+            data={pieData.length > 0 ? pieData : [{ label: 'Empty', value: 1, color: 'primary' }]}
+            innerRadius={0.6}
+            animationDuration={220}
+            label="Outcome Distribution"
+          >
+            <PieChart.Header
+              title="Outcome Share"
+              value={`${approvalRate}%`}
+              caption="Auto-cleared proportion"
+            />
+            <PieChart.Slices cornerRadius={4} />
+            <PieChart.Center defaultLabel="Receipts" />
+            <PieChart.Legend />
+          </PieChart>
+        </section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        <section className="overflow-hidden rounded-xl border border-border bg-card lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold text-foreground">Deployed Policies</h2>
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              {policies.length} active
+            </span>
+          </div>
+          <div className="divide-y divide-border">
+            {policies.map((p) => {
+              const safetyValid = p.lastCompileReport?.valid ?? true;
+              return (
+                <div
+                  key={p._id}
+                  className="flex items-start justify-between gap-3 px-4 py-3.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-medium text-foreground">{p.name}</span>
+                      <Badge variant="outline" size="sm" className="font-mono">
+                        v{p.activeVersion}
+                      </Badge>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span>{p.domain}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">{p.stats?.totalRuns ?? 0} receipts</span>
+                      <span aria-hidden="true">·</span>
+                      <span className={safetyValid ? 'text-success-foreground' : 'text-destructive-foreground'}>
+                        {safetyValid ? '4/4 checks' : 'Safety issue'}
+                      </span>
+                    </div>
+                    {p.activeHash && (
+                      <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+                        sha256:{p.activeHash.slice(0, 14)}…
+                      </div>
+                    )}
+                  </div>
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    shape="pill"
+                    render={<Link to={`/policies/${p._id}/studio`} />}
+                    nativeButton={false}
+                    className="shrink-0 text-xs"
+                  >
+                    Studio
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="overflow-hidden rounded-xl border border-border bg-card lg:col-span-7">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Recent Decision Receipts</h2>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              render={<Link to="/audit" />}
+              nativeButton={false}
+              className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+            >
+              Full ledger →
+            </Button>
+          </div>
+          <div className="p-3">
+            <Table density="compact" framed maxHeight="288px">
               <Table.Header>
                 <Table.Row>
                   <Table.Head>Policy</Table.Head>
                   <Table.Head>Outcome</Table.Head>
                   <Table.Head>Status</Table.Head>
-                  <Table.Head>Fingerprint</Table.Head>
+                  <Table.Head>Hash</Table.Head>
                   <Table.Head align="end">Steps</Table.Head>
                 </Table.Row>
               </Table.Header>
@@ -349,8 +298,10 @@ export function OverviewPage() {
                     className="cursor-pointer"
                   >
                     <Table.Cell className="font-medium text-foreground">
-                      <div className="max-w-[180px] truncate">{run.slug}</div>
-                      <div className="text-[11px] text-muted-foreground">v{run.policyVersion}</div>
+                      <div className="max-w-[170px] truncate">{run.slug}</div>
+                      <div className="font-mono text-[11px] text-muted-foreground">
+                        v{run.policyVersion}
+                      </div>
                     </Table.Cell>
                     <Table.Cell className="font-mono text-xs text-foreground">
                       {run.outcome}
@@ -363,15 +314,15 @@ export function OverviewPage() {
                     <Table.Cell className="font-mono text-xs text-muted-foreground">
                       {run.policyHash.slice(0, 10)}…
                     </Table.Cell>
-                    <Table.Cell align="end" className="font-mono text-xs text-muted-foreground">
+                    <Table.Cell align="end" className="font-mono text-xs text-muted-foreground tabular-nums">
                       {run.trace.length}
                     </Table.Cell>
                   </Table.Row>
                 ))}
               </Table.Body>
             </Table>
-          </Card.Content>
-        </Card>
+          </div>
+        </section>
       </div>
 
       <Sheet side="right" open={Boolean(selectedRun)} onOpenChange={(open) => !open && setSelectedRun(null)}>
@@ -387,21 +338,21 @@ export function OverviewPage() {
                   <Badge variant={statusVariant(selectedRun.decisionStatus)}>
                     {selectedRun.decisionStatus}
                   </Badge>
-                  <Badge variant="info" className="font-mono">
+                  <Badge variant="outline" className="font-mono">
                     sha256:{selectedRun.policyHash.slice(0, 16)}…
                   </Badge>
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-semibold text-muted-foreground">Input Payload</h3>
-                  <pre className="mt-1.5 overflow-auto rounded-xl border border-border bg-code p-3 font-mono text-xs text-code-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">Input Payload</h3>
+                  <pre className="mt-1.5 overflow-auto rounded-lg border border-border bg-code p-3 font-mono text-xs text-code-foreground">
                     {JSON.stringify(selectedRun.inputPayload, null, 2)}
                   </pre>
                 </div>
 
                 <div>
-                  <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
-                    Deterministic Path Trace ({selectedRun.trace.length} steps)
+                  <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+                    Execution Trace ({selectedRun.trace.length} steps)
                   </h3>
                   <Steps orientation="vertical" value={selectedRun.trace.length - 1}>
                     {selectedRun.trace.map((step, idx) => (
