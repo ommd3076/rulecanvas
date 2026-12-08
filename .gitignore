@@ -1,25 +1,10 @@
-# Local secrets and machine-specific credentials
-.env
-.env.*
-!.env.example
-secrets/
-*.pem
-*.key
-/data/
-*.tmp
-*.bak
-*.corrupt-*
-
-# Dependencies and build outputs
 node_modules/
 dist/
-reports/
-.agents/teamwork/
-temp-profile/
-temp-browser-profile/
-temp-*/
-
-# Operating-system metadata
+build/
+.env
+server/.env
+client/.env
+client/dist/
+*.log
 .DS_Store
 Thumbs.db
-desktop.ini

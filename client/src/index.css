@@ -1,0 +1,317 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * RuleCanvas by ENNORM — Native PanelUI Apple-Dark Design System
+ * Deep obsidian backdrop (#0A0A0B), matte charcoal cards (#121215–#16161A),
+ * elevated #1C1C20 surfaces, 1px rgba(255,255,255,0.08) hairline borders,
+ * crisp high-contrast white primary pills, zero gradients, zero backdrop blur.
+ */
+:root,
+.dark {
+  color-scheme: dark;
+  --radius: 0.75rem;
+
+  --background: #0a0a0b;
+  --foreground: #f4f4f6;
+
+  --card: #131316;
+  --card-foreground: #f4f4f6;
+
+  --popover: #18181b;
+  --popover-foreground: #f4f4f6;
+
+  --overlay: #1c1c20;
+  --overlay-foreground: #f4f4f6;
+
+  --inset: rgba(0, 0, 0, 0.28);
+
+  --primary: #ffffff;
+  --primary-foreground: #0a0a0b;
+
+  --secondary: #242428;
+  --secondary-foreground: #f4f4f6;
+
+  --muted: rgba(255, 255, 255, 0.05);
+  --muted-foreground: #9b9ca6;
+
+  --accent: rgba(255, 255, 255, 0.06);
+  --accent-foreground: #f4f4f6;
+
+  --destructive: #ff3b4e;
+  --destructive-foreground: #ff808b;
+  --destructive-solid-foreground: #ffffff;
+
+  --success: #34d399;
+  --success-solid: #10b981;
+  --success-foreground: #6ee7b7;
+  --success-solid-foreground: #052e16;
+
+  --warning: #fbbf24;
+  --warning-solid: #f59e0b;
+  --warning-foreground: #fcd34d;
+  --warning-solid-foreground: #271a00;
+
+  --info: #a78bfa;
+  --info-solid: #8b5cf6;
+  --info-foreground: #c4b5fd;
+  --info-solid-foreground: #1e1038;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.11);
+  --ring: rgba(255, 255, 255, 0.35);
+
+  --surface: #1c1c20;
+  --surface-secondary: #222227;
+  --surface-tertiary: #28282e;
+  --skeleton: rgba(255, 255, 255, 0.1);
+
+  --info-soft: rgba(167, 139, 250, 0.08);
+  --info-subtle: rgba(167, 139, 250, 0.16);
+  --success-soft: rgba(52, 211, 153, 0.08);
+  --success-subtle: rgba(52, 211, 153, 0.16);
+  --warning-soft: rgba(251, 191, 36, 0.08);
+  --warning-subtle: rgba(251, 191, 36, 0.16);
+  --destructive-soft: rgba(255, 59, 78, 0.08);
+  --destructive-subtle: rgba(255, 59, 78, 0.16);
+
+  --code: #111114;
+  --code-foreground: #f4f4f6;
+  --code-highlight: rgba(255, 255, 255, 0.05);
+  --code-keyword: #d2a8ff;
+  --code-string: #7ee787;
+  --code-number: #79c0ff;
+  --code-comment: #8b949e;
+  --code-function: #d2a8ff;
+  --code-property: #ffa657;
+  --code-punctuation: #8b949e;
+  --code-inserted: #7ee787;
+  --code-deleted: #ff7b72;
+
+  /* Harmonized Dark Chart & Panelo UI Tokens */
+  --chart-1: #34d399;
+  --chart-2: #a78bfa;
+  --chart-3: #fbbf24;
+  --chart-4: #f87171;
+  --chart-5: #60a5fa;
+
+  --sidebar: #0e0e11;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+  --sidebar-accent-foreground: #f4f4f6;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --sidebar-foreground: #9b9ca6;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #0a0a0b;
+  --sidebar-ring: rgba(255, 255, 255, 0.35);
+
+  --tone-violet-solid: #8b5cf6;
+  --tone-violet-bg: rgba(139, 92, 246, 0.14);
+  --tone-violet-border: rgba(139, 92, 246, 0.28);
+  --tone-violet-fg: #c4b5fd;
+
+  --tone-green-solid: #10b981;
+  --tone-green-bg: rgba(16, 185, 129, 0.14);
+  --tone-green-border: rgba(16, 185, 129, 0.28);
+  --tone-green-fg: #6ee7b7;
+
+  --tone-blue-solid: #3b82f6;
+  --tone-blue-bg: rgba(59, 130, 246, 0.14);
+  --tone-blue-border: rgba(59, 130, 246, 0.28);
+  --tone-blue-fg: #93c5fd;
+
+  --tone-cyan-solid: #06b6d4;
+  --tone-cyan-bg: rgba(6, 182, 212, 0.14);
+  --tone-cyan-border: rgba(6, 182, 212, 0.28);
+  --tone-cyan-fg: #67e8f9;
+
+  --tone-orange-solid: #f97316;
+  --tone-orange-bg: rgba(249, 115, 22, 0.14);
+  --tone-orange-border: rgba(249, 115, 22, 0.28);
+  --tone-orange-fg: #fdba74;
+
+  --tone-yellow-solid: #eab308;
+  --tone-yellow-bg: rgba(234, 179, 8, 0.14);
+  --tone-yellow-border: rgba(234, 179, 8, 0.28);
+  --tone-yellow-fg: #fde047;
+
+  --hairline: rgba(255, 255, 255, 0.08);
+  --ai-from: #a78bfa;
+  --ai-to: #60a5fa;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-overlay: var(--overlay);
+  --color-overlay-foreground: var(--overlay-foreground);
+  --color-inset: var(--inset);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-string: var(--code-string);
+  --color-code-number: var(--code-number);
+  --color-code-comment: var(--code-comment);
+  --color-code-function: var(--code-function);
+  --color-code-property: var(--code-property);
+  --color-code-punctuation: var(--code-punctuation);
+  --color-code-inserted: var(--code-inserted);
+  --color-code-deleted: var(--code-deleted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-solid-foreground: var(--destructive-solid-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-solid-foreground: var(--info-solid-foreground);
+  --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-solid-foreground: var(--success-solid-foreground);
+  --color-warning: var(--warning);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-solid-foreground: var(--warning-solid-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-skeleton: var(--skeleton);
+  --color-info-soft: var(--info-soft);
+  --color-info-subtle: var(--info-subtle);
+  --color-success-soft: var(--success-soft);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-code: var(--code);
+  --color-code-foreground: var(--code-foreground);
+  --color-code-highlight: var(--code-highlight);
+  --color-tone-violet-bg: var(--tone-violet-bg);
+  --color-tone-violet-border: var(--tone-violet-border);
+  --color-tone-violet-fg: var(--tone-violet-fg);
+  --color-tone-violet-solid: var(--tone-violet-solid);
+  --color-tone-green-bg: var(--tone-green-bg);
+  --color-tone-green-border: var(--tone-green-border);
+  --color-tone-green-fg: var(--tone-green-fg);
+  --color-tone-green-solid: var(--tone-green-solid);
+  --color-tone-blue-bg: var(--tone-blue-bg);
+  --color-tone-blue-border: var(--tone-blue-border);
+  --color-tone-blue-fg: var(--tone-blue-fg);
+  --color-tone-blue-solid: var(--tone-blue-solid);
+  --color-tone-cyan-bg: var(--tone-cyan-bg);
+  --color-tone-cyan-border: var(--tone-cyan-border);
+  --color-tone-cyan-fg: var(--tone-cyan-fg);
+  --color-tone-cyan-solid: var(--tone-cyan-solid);
+  --color-tone-orange-bg: var(--tone-orange-bg);
+  --color-tone-orange-border: var(--tone-orange-border);
+  --color-tone-orange-fg: var(--tone-orange-fg);
+  --color-tone-orange-solid: var(--tone-orange-solid);
+  --color-tone-yellow-bg: var(--tone-yellow-bg);
+  --color-tone-yellow-border: var(--tone-yellow-border);
+  --color-tone-yellow-fg: var(--tone-yellow-fg);
+  --color-tone-yellow-solid: var(--tone-yellow-solid);
+  --color-hairline: var(--hairline);
+  --color-ai-from: var(--ai-from);
+  --color-ai-to: var(--ai-to);
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-heading);
+  --font-mono: var(--font-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-3xl: calc(var(--radius) * 2.0);
+  --radius-4xl: calc(var(--radius) * 2.4);
+}
+
+html,
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+code, pre, kbd, .font-mono, .font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
