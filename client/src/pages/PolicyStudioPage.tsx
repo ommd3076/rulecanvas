@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -8,8 +8,10 @@ import {
   Play,
   Plus,
   Rocket,
+  RotateCcw,
   Save,
   ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   XCircle,
@@ -18,9 +20,11 @@ import { Alert } from '@/components/panelui/alert';
 import { AlertDialog } from '@/components/panelui/alert-dialog';
 import { Badge } from '@/components/panelui/badge';
 import { Button } from '@/components/panelui/button';
+import { Card } from '@/components/panelui/card';
 import { Dialog } from '@/components/panelui/dialog';
 import { Field } from '@/components/panelui/field';
 import { Flow, type FlowConnection } from '@/components/panelui/flow';
+import { Frame } from '@/components/panelui/frame';
 import { Input } from '@/components/panelui/input';
 import { Inspector } from '@/components/panelui/inspector';
 import { Select } from '@/components/panelui/select';
@@ -34,7 +38,6 @@ import type {
   CompilerReport,
   FieldType,
   Policy,
-  PolicyEdge,
   PolicyField,
   PolicyNode,
   PolicyVersion,
@@ -82,6 +85,7 @@ function summarizeNodeConfig(node: PolicyNode): string {
 export function PolicyStudioPage() {
   const { user } = useAuth();
   const toast = useToast();
+  const params = useParams<{ id?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const canEdit = user?.role === 'admin' || user?.role === 'architect';
 
@@ -97,6 +101,7 @@ export function PolicyStudioPage() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [releaseNotes, setReleaseNotes] = useState('');
+  const [safetyModalOpen, setSafetyModalOpen] = useState(false);
 
   // Live Path Trace Runner state
   const [testPayload, setTestPayload] = useState<Record<string, any>>({});
@@ -137,7 +142,7 @@ export function PolicyStudioPage() {
       .then(async (res) => {
         if (!active) return;
         setPolicies(res.policies);
-        const requestedId = searchParams.get('policy');
+        const requestedId = params.id || searchParams.get('policy');
         const target =
           res.policies.find((p) => p._id === requestedId) || res.policies[0] || null;
         if (target) {
@@ -150,7 +155,7 @@ export function PolicyStudioPage() {
     return () => {
       active = false;
     };
-  }, [loadPolicyDetail, searchParams]);
+  }, [loadPolicyDetail, params.id, searchParams]);
 
   const selectedNode = useMemo(
     () => activePolicy?.nodes.find((n) => n.id === selectedNodeId) || null,
@@ -229,6 +234,7 @@ export function PolicyStudioPage() {
     try {
       const res = await api.policies.compile(activePolicy._id, false);
       setCompileReport(res.compileReport);
+      setSafetyModalOpen(true);
       toast.add({
         title: res.compileReport.valid ? 'Safety check passed' : 'Safety check blocked',
         description: `${res.compileReport.summary.errors} errors · ${res.compileReport.summary.warnings} warnings`,
@@ -269,6 +275,7 @@ export function PolicyStudioPage() {
     } catch (err: any) {
       if (err?.details?.checks) {
         setCompileReport(err.details);
+        setSafetyModalOpen(true);
       }
       toast.add({
         title: 'Publish blocked by Safety Checker',
@@ -319,7 +326,10 @@ export function PolicyStudioPage() {
           : type === 'logic_group'
             ? 'New Logic Group'
             : 'New Outcome',
-      position: { x: 320 + (activePolicy.nodes.length % 4) * 90, y: 120 + (activePolicy.nodes.length % 3) * 110 },
+      position: {
+        x: 320 + (activePolicy.nodes.length % 4) * 90,
+        y: 120 + (activePolicy.nodes.length % 3) * 110,
+      },
       config:
         type === 'condition'
           ? {
@@ -433,7 +443,11 @@ export function PolicyStudioPage() {
     if (!newFieldName.trim() || !activePolicy || !canEdit) return;
     const cleanName = newFieldName.trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_');
     if (activePolicy.fields.some((f) => f.name === cleanName)) {
-      toast.add({ title: 'Field exists', description: `Field "${cleanName}" is already defined.`, type: 'warning' });
+      toast.add({
+        title: 'Field exists',
+        description: `Field "${cleanName}" is already defined.`,
+        type: 'warning',
+      });
       return;
     }
     const field: PolicyField = {
@@ -517,7 +531,7 @@ export function PolicyStudioPage() {
 
   if (loading || !activePolicy) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center gap-3 text-sm text-[#748078]">
+      <div className="flex min-h-[50vh] items-center justify-center gap-3 text-sm text-muted-foreground">
         <Spinner size="md" />
         <span>Loading Policy Studio...</span>
       </div>
@@ -536,341 +550,411 @@ export function PolicyStudioPage() {
   const edgeTargetFor = (port: 'next' | 'true' | 'false') =>
     activePolicy.edges.find((e) => e.source === selectedNode?.id && e.port === port)?.target || '';
 
+  const safetyPassedCount = (compileReport?.checks || []).filter((c) => c.status === 'PASS').length;
+  const safetyTotalCount = compileReport?.checks?.length || 4;
+
   return (
     <div className="flex flex-col gap-4">
-      {/* Studio Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E4EBE6] bg-white p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-72 sm:w-80">
-            <Select
-              items={policySelectItems}
-              value={activePolicy._id}
-              onValueChange={(id) => {
-                if (id) {
-                  setSearchParams({ policy: id });
-                  loadPolicyDetail(id);
+      <Card size="sm" className="rounded-2xl border-border bg-card shadow-none">
+        <Card.Content className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-64 sm:w-72">
+              <Select
+                items={policySelectItems}
+                value={activePolicy._id}
+                onValueChange={(id) => {
+                  if (id) {
+                    setSearchParams({ policy: id });
+                    loadPolicyDetail(id);
+                  }
+                }}
+              >
+                <Select.Trigger aria-label="Select Policy Graph">
+                  <Select.Value placeholder="Choose policy" />
+                </Select.Trigger>
+                <Select.Content>
+                  {policies.map((p) => (
+                    <Select.Item key={p._id} value={p._id} description={`slug: ${p.slug}`}>
+                      {p.name} (v{p.activeVersion})
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select>
+            </div>
+
+            <Badge variant="info" size="sm" className="font-mono">
+              Live v{activePolicy.activeVersion}
+            </Badge>
+
+            <Dialog open={safetyModalOpen} onOpenChange={setSafetyModalOpen}>
+              <Dialog.Trigger
+                render={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    shape="pill"
+                    className={cn(
+                      'border',
+                      compileReport?.valid
+                        ? 'border-success/30 text-success-foreground'
+                        : 'border-destructive/40 text-destructive-foreground'
+                    )}
+                  />
                 }
-              }}
-            >
-              <Select.Trigger aria-label="Select Policy Graph">
-                <Select.Value placeholder="Choose policy" />
-              </Select.Trigger>
-              <Select.Content>
-                {policies.map((p) => (
-                  <Select.Item key={p._id} value={p._id} description={`slug: ${p.slug}`}>
-                    {p.name} (v{p.activeVersion})
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select>
+              >
+                {compileReport?.valid ? (
+                  <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
+                ) : (
+                  <ShieldAlert className="size-3.5 text-destructive" aria-hidden="true" />
+                )}
+                <span>
+                  {compileReport?.valid
+                    ? `Safety ${safetyPassedCount}/${safetyTotalCount} Pass`
+                    : `${compileReport?.summary.errors ?? 0} Safety Block`}
+                </span>
+              </Dialog.Trigger>
+              <Dialog.Content className="max-w-xl">
+                <Dialog.Header
+                  title="4-Point Static Compiler Safety Report"
+                  description={`O(V + E) deterministic validation for ${activePolicy.name} (${versions.length} published snapshots)`}
+                />
+                <Dialog.Body className="flex flex-col gap-2.5">
+                  {(compileReport?.checks || []).map((check) => {
+                    const isPass = check.status === 'PASS';
+                    const isWarn = check.status === 'WARN';
+                    return (
+                      <button
+                        key={check.id}
+                        type="button"
+                        onClick={() => {
+                          if (check.offendingNodeIds.length > 0) {
+                            setSelectedNodeId(check.offendingNodeIds[0]);
+                            setInspectorTab('edit');
+                            setSafetyModalOpen(false);
+                          }
+                        }}
+                        className={cn(
+                          'flex items-start gap-3 rounded-xl border p-3 text-left transition-colors',
+                          isPass
+                            ? 'border-border bg-surface'
+                            : isWarn
+                              ? 'border-warning/30 bg-warning-soft'
+                              : 'border-destructive/40 bg-destructive-soft'
+                        )}
+                      >
+                        {isPass ? (
+                          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                        ) : isWarn ? (
+                          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+                        ) : (
+                          <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-foreground">{check.name}</span>
+                            <Badge
+                              size="sm"
+                              variant={isPass ? 'success' : isWarn ? 'warning' : 'destructive'}
+                              className="font-mono"
+                            >
+                              {check.status}
+                            </Badge>
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">{check.message}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </Dialog.Body>
+                <Dialog.Footer>
+                  <Dialog.Close render={<Button variant="secondary" shape="pill" />}>
+                    Close
+                  </Dialog.Close>
+                </Dialog.Footer>
+              </Dialog.Content>
+            </Dialog>
+
+            {activePolicy.activeHash && (
+              <span className="hidden font-mono text-xs text-muted-foreground xl:inline">
+                sha256:{activePolicy.activeHash.slice(0, 12)}…
+              </span>
+            )}
+
+            {dirty && (
+              <Badge variant="warning" size="sm">
+                Unsaved draft edits
+              </Badge>
+            )}
           </div>
 
-          <span className="rounded-full bg-[#ECE7FF] px-2.5 py-1 font-mono-code text-xs font-medium text-[#442E96]">
-            Live v{activePolicy.activeVersion}
-          </span>
-
-          {activePolicy.activeHash && (
-            <span className="hidden font-mono-code text-xs text-[#748078] xl:inline">
-              sha256:{activePolicy.activeHash.slice(0, 14)}…
-            </span>
-          )}
-
-          {dirty && (
-            <span className="rounded-full bg-[#FFF4C9] px-2.5 py-0.5 text-xs font-medium text-[#7A5600]">
-              Unsaved draft edits
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {canEdit && (
-            <>
-              <Dialog open={newPolicyOpen} onOpenChange={setNewPolicyOpen}>
-                <Dialog.Trigger
-                  render={
-                    <Button variant="outline" size="sm" shape="pill" className="border-[#E4EBE6]" />
-                  }
-                >
-                  <Plus className="size-3.5" aria-hidden="true" />
-                  New Policy
-                </Dialog.Trigger>
-                <Dialog.Content>
-                  <Dialog.Header
-                    title="Create Policy Graph"
-                    description="Start a new deterministic policy with typed schema fields."
-                  />
-                  <form onSubmit={handleCreatePolicy}>
-                    <Dialog.Body>
-                      <Field name="newPolicyName">
-                        <Field.Label required>Policy Name</Field.Label>
-                        <Input
-                          value={newPolicyName}
-                          onChange={(e) => setNewPolicyName(e.target.value)}
-                          placeholder="e.g. Vendor Onboarding Risk Gate"
-                          required
-                        />
-                      </Field>
-                      <Field name="newPolicyDomain">
-                        <Field.Label>Business Domain</Field.Label>
-                        <Input
-                          value={newPolicyDomain}
-                          onChange={(e) => setNewPolicyDomain(e.target.value)}
-                          placeholder="Procurement & Risk"
-                        />
-                      </Field>
-                    </Dialog.Body>
-                    <Dialog.Footer>
-                      <Dialog.Close render={<Button variant="secondary" />}>Cancel</Dialog.Close>
-                      <Button type="submit" className="bg-[#18221D] text-white">
-                        Create Policy
-                      </Button>
-                    </Dialog.Footer>
-                  </form>
-                </Dialog.Content>
-              </Dialog>
-
-              <Button
-                variant="outline"
-                size="sm"
-                shape="pill"
-                loading={saving}
-                onClick={handleSaveDraft}
-                className="border-[#E4EBE6]"
-              >
-                <Save className="size-3.5" aria-hidden="true" />
-                Save Draft
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                shape="pill"
-                onClick={handleCompileCheck}
-                className="border-[#E4EBE6]"
-              >
-                <ShieldAlert className="size-3.5" aria-hidden="true" />
-                Run Safety Check
-              </Button>
-
-              <AlertDialog>
-                <AlertDialog.Trigger
-                  render={
-                    <Button
-                      size="sm"
-                      shape="pill"
-                      loading={publishing}
-                      className="bg-[#18221D] text-white hover:bg-[#27362E]"
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit && (
+              <>
+                <Dialog open={newPolicyOpen} onOpenChange={setNewPolicyOpen}>
+                  <Dialog.Trigger render={<Button variant="secondary" size="sm" shape="pill" />}>
+                    <Plus className="size-3.5" aria-hidden="true" />
+                    New Policy
+                  </Dialog.Trigger>
+                  <Dialog.Content>
+                    <Dialog.Header
+                      title="Create Policy Graph"
+                      description="Start a new deterministic policy with typed schema fields."
                     />
-                  }
+                    <form onSubmit={handleCreatePolicy}>
+                      <Dialog.Body>
+                        <Field name="newPolicyName">
+                          <Field.Label required>Policy Name</Field.Label>
+                          <Input
+                            value={newPolicyName}
+                            onChange={(e) => setNewPolicyName(e.target.value)}
+                            placeholder="e.g. Vendor Onboarding Risk Gate"
+                            required
+                          />
+                        </Field>
+                        <Field name="newPolicyDomain">
+                          <Field.Label>Business Domain</Field.Label>
+                          <Input
+                            value={newPolicyDomain}
+                            onChange={(e) => setNewPolicyDomain(e.target.value)}
+                            placeholder="Procurement & Risk"
+                          />
+                        </Field>
+                      </Dialog.Body>
+                      <Dialog.Footer>
+                        <Dialog.Close render={<Button variant="secondary" shape="pill" />}>
+                          Cancel
+                        </Dialog.Close>
+                        <Button type="submit" shape="pill">
+                          Create Policy
+                        </Button>
+                      </Dialog.Footer>
+                    </form>
+                  </Dialog.Content>
+                </Dialog>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  shape="pill"
+                  loading={saving}
+                  onClick={handleSaveDraft}
                 >
-                  <Rocket className="size-3.5" aria-hidden="true" />
-                  Compile & Publish v{activePolicy.activeVersion + 1}
-                </AlertDialog.Trigger>
-                <AlertDialog.Content tone="success">
-                  <AlertDialog.Title>
-                    Publish v{activePolicy.activeVersion + 1} for {activePolicy.slug}?
-                  </AlertDialog.Title>
-                  <AlertDialog.Description>
-                    The 4-Point Logic Safety Checker will verify all paths, freeze an immutable
-                    snapshot with a canonical SHA-256 hash, and route live JWT evaluations to this
-                    version.
-                  </AlertDialog.Description>
-                  <div className="mt-3">
-                    <Input
-                      value={releaseNotes}
-                      onChange={(e) => setReleaseNotes(e.target.value)}
-                      placeholder="Release notes (optional)"
-                      aria-label="Release notes"
-                    />
-                  </div>
-                  <AlertDialog.Footer>
-                    <AlertDialog.Cancel />
-                    <AlertDialog.Action onClick={handlePublishVersion}>
-                      Compile & Publish
-                    </AlertDialog.Action>
-                  </AlertDialog.Footer>
-                </AlertDialog.Content>
-              </AlertDialog>
-            </>
-          )}
-        </div>
-      </div>
+                  <Save className="size-3.5" aria-hidden="true" />
+                  Save Draft
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  shape="pill"
+                  onClick={handleCompileCheck}
+                >
+                  <ShieldAlert className="size-3.5" aria-hidden="true" />
+                  Run Safety Check
+                </Button>
+
+                <AlertDialog>
+                  <AlertDialog.Trigger
+                    render={
+                      <Button size="sm" shape="pill" loading={publishing} variant="default" />
+                    }
+                  >
+                    <Rocket className="size-3.5" aria-hidden="true" />
+                    Compile &amp; Publish v{activePolicy.activeVersion + 1}
+                  </AlertDialog.Trigger>
+                  <AlertDialog.Content tone="success">
+                    <AlertDialog.Title>
+                      Publish v{activePolicy.activeVersion + 1} for {activePolicy.slug}?
+                    </AlertDialog.Title>
+                    <AlertDialog.Description>
+                      The 4-Point Logic Safety Checker will verify all paths, freeze an immutable
+                      snapshot with a canonical SHA-256 hash, and route live JWT evaluations to
+                      this version.
+                    </AlertDialog.Description>
+                    <div className="mt-3">
+                      <Input
+                        value={releaseNotes}
+                        onChange={(e) => setReleaseNotes(e.target.value)}
+                        placeholder="Release notes (optional)"
+                        aria-label="Release notes"
+                      />
+                    </div>
+                    <AlertDialog.Footer>
+                      <AlertDialog.Cancel />
+                      <AlertDialog.Action onClick={handlePublishVersion}>
+                        Compile &amp; Publish
+                      </AlertDialog.Action>
+                    </AlertDialog.Footer>
+                  </AlertDialog.Content>
+                </AlertDialog>
+              </>
+            )}
+          </div>
+        </Card.Content>
+      </Card>
 
       {!canEdit && (
         <Alert tone="info" variant="plain">
           <Alert.Icon />
           <Alert.Title>Read-only reviewer view</Alert.Title>
           <Alert.Description>
-            Your current role ({user?.role}) can run live traces and inspect safety diagnostics. Switch
-            to Architect or Admin to modify and publish Policy Graphs.
+            Your current role ({user?.role}) can run live traces and inspect safety diagnostics.
+            Switch to Architect or Admin to modify and publish Policy Graphs.
           </Alert.Description>
         </Alert>
       )}
 
-      {/* 3-Zone Studio Workspace */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Zone 1: Typed Schema Fields + Node Palette */}
-        <aside className="flex flex-col gap-4 lg:col-span-3">
-          <div className="rounded-2xl border border-[#E4EBE6] bg-white p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#18221D]">Typed Input Schema</h2>
+      {/* 3-Zone Responsive Studio Grid */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_372px] xl:grid-cols-[240px_minmax(0,1fr)_376px]">
+        {/* Zone 1: Typed Input Schema + Node Palette */}
+        <aside className="grid gap-4 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:flex xl:flex-col">
+          <Frame className="rounded-2xl border-border bg-surface">
+            <Frame.Header>
+              <Frame.Title>Typed Input Schema</Frame.Title>
               {canEdit && (
-                <Dialog open={newFieldOpen} onOpenChange={setNewFieldOpen}>
-                  <Dialog.Trigger
-                    render={<Button variant="ghost" size="sm" className="h-7 px-2 text-xs" />}
-                  >
-                    <Plus className="size-3.5" aria-hidden="true" />
-                    Field
-                  </Dialog.Trigger>
-                  <Dialog.Content>
-                    <Dialog.Header
-                      title="Add Typed Schema Field"
-                      description="Inputs are strictly validated without silent coercion."
-                    />
-                    <form onSubmit={handleAddField}>
-                      <Dialog.Body>
-                        <Field name="fieldName">
-                          <Field.Label required>Field Key</Field.Label>
-                          <Input
-                            value={newFieldName}
-                            onChange={(e) => setNewFieldName(e.target.value)}
-                            placeholder="e.g. country_score"
-                            required
-                          />
-                        </Field>
-                        <Field name="fieldType">
-                          <Field.Label>Data Type</Field.Label>
-                          <Select
-                            value={newFieldType}
-                            onValueChange={(v) => setNewFieldType(v as FieldType)}
-                            items={[
-                              { value: 'number', label: 'Number' },
-                              { value: 'boolean', label: 'Boolean' },
-                              { value: 'enum', label: 'Enum' },
-                              { value: 'string', label: 'String' },
-                            ]}
-                          >
-                            <Select.Trigger>
-                              <Select.Value />
-                            </Select.Trigger>
-                            <Select.Content>
-                              <Select.Item value="number">Number</Select.Item>
-                              <Select.Item value="boolean">Boolean</Select.Item>
-                              <Select.Item value="enum">Enum</Select.Item>
-                              <Select.Item value="string">String</Select.Item>
-                            </Select.Content>
-                          </Select>
-                        </Field>
-                        {newFieldType === 'enum' && (
-                          <Field name="enumValues">
-                            <Field.Label>Allowed Values (comma separated)</Field.Label>
+                <Frame.Action>
+                  <Dialog open={newFieldOpen} onOpenChange={setNewFieldOpen}>
+                    <Dialog.Trigger
+                      render={<Button variant="ghost" size="sm" className="h-7 px-2 text-xs" />}
+                    >
+                      <Plus className="size-3.5" aria-hidden="true" />
+                      Field
+                    </Dialog.Trigger>
+                    <Dialog.Content>
+                      <Dialog.Header
+                        title="Add Typed Schema Field"
+                        description="Inputs are strictly validated without silent coercion."
+                      />
+                      <form onSubmit={handleAddField}>
+                        <Dialog.Body>
+                          <Field name="fieldName">
+                            <Field.Label required>Field Key</Field.Label>
                             <Input
-                              value={newFieldEnumRaw}
-                              onChange={(e) => setNewFieldEnumRaw(e.target.value)}
-                              placeholder="LOW, MEDIUM, HIGH"
+                              value={newFieldName}
+                              onChange={(e) => setNewFieldName(e.target.value)}
+                              placeholder="e.g. country_score"
+                              required
                             />
                           </Field>
-                        )}
-                      </Dialog.Body>
-                      <Dialog.Footer>
-                        <Dialog.Close render={<Button variant="secondary" />}>Cancel</Dialog.Close>
-                        <Button type="submit" className="bg-[#18221D] text-white">
-                          Add Field
-                        </Button>
-                      </Dialog.Footer>
-                    </form>
-                  </Dialog.Content>
-                </Dialog>
+                          <Field name="fieldType">
+                            <Field.Label>Data Type</Field.Label>
+                            <Select
+                              value={newFieldType}
+                              onValueChange={(v) => setNewFieldType(v as FieldType)}
+                              items={[
+                                { value: 'number', label: 'Number' },
+                                { value: 'boolean', label: 'Boolean' },
+                                { value: 'enum', label: 'Enum' },
+                                { value: 'string', label: 'String' },
+                              ]}
+                            >
+                              <Select.Trigger>
+                                <Select.Value />
+                              </Select.Trigger>
+                              <Select.Content>
+                                <Select.Item value="number">Number</Select.Item>
+                                <Select.Item value="boolean">Boolean</Select.Item>
+                                <Select.Item value="enum">Enum</Select.Item>
+                                <Select.Item value="string">String</Select.Item>
+                              </Select.Content>
+                            </Select>
+                          </Field>
+                          {newFieldType === 'enum' && (
+                            <Field name="enumValues">
+                              <Field.Label>Allowed Values (comma separated)</Field.Label>
+                              <Input
+                                value={newFieldEnumRaw}
+                                onChange={(e) => setNewFieldEnumRaw(e.target.value)}
+                                placeholder="LOW, MEDIUM, HIGH"
+                              />
+                            </Field>
+                          )}
+                        </Dialog.Body>
+                        <Dialog.Footer>
+                          <Dialog.Close render={<Button variant="secondary" shape="pill" />}>
+                            Cancel
+                          </Dialog.Close>
+                          <Button type="submit" shape="pill">
+                            Add Field
+                          </Button>
+                        </Dialog.Footer>
+                      </form>
+                    </Dialog.Content>
+                  </Dialog>
+                </Frame.Action>
               )}
-            </div>
-
-            <ul className="mt-3 flex flex-col gap-2">
+            </Frame.Header>
+            <Frame.Panel className="rounded-t-2xl border-border bg-card">
               {activePolicy.fields.map((f) => (
-                <li
-                  key={f.name}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#E4EBE6] bg-[#F2F8F5] px-3 py-2 text-xs"
-                >
-                  <span className="truncate font-mono-code font-medium text-[#18221D]">
-                    {f.name}
-                  </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 font-mono-code text-[11px] text-[#748078]">
-                    {f.type}
-                  </span>
-                </li>
+                <Frame.Row key={f.name} className="items-center justify-between gap-2 py-2.5">
+                  <Frame.Content className="min-w-0">
+                    <span className="block truncate font-mono text-xs font-medium text-foreground">
+                      {f.name}
+                    </span>
+                  </Frame.Content>
+                  <Frame.Actions>
+                    <Badge variant="outline" size="sm" className="font-mono text-[10px]">
+                      {f.type}
+                    </Badge>
+                  </Frame.Actions>
+                </Frame.Row>
               ))}
-            </ul>
-          </div>
+            </Frame.Panel>
+          </Frame>
 
-          <div className="rounded-2xl border border-[#E4EBE6] bg-white p-4">
-            <h2 className="text-sm font-semibold text-[#18221D]">Node Palette</h2>
-            <p className="mt-0.5 text-xs text-[#748078]">
-              Drag nodes on the canvas or wire true/false ports.
-            </p>
-            <div className="mt-3 flex flex-col gap-2">
+          <Card size="sm" className="rounded-2xl border-border bg-card shadow-none">
+            <Card.Header className="pb-2">
+              <Card.Title className="text-sm">Node Palette</Card.Title>
+              <Card.Description className="text-xs">
+                Drag nodes on the canvas or wire true/false ports.
+              </Card.Description>
+            </Card.Header>
+            <Card.Content className="flex flex-col gap-2">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={!canEdit}
                 onClick={() => handleAddNode('condition')}
-                className="justify-start border-[#E4EBE6] bg-white text-[#18221D]"
+                className="justify-start border border-border"
               >
-                <GitBranch className="size-3.5 text-[#30C777]" aria-hidden="true" />
+                <GitBranch className="size-3.5 text-success" aria-hidden="true" />
                 + Decision Rule
               </Button>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={!canEdit}
                 onClick={() => handleAddNode('logic_group')}
-                className="justify-start border-[#E4EBE6] bg-white text-[#18221D]"
+                className="justify-start border border-border"
               >
-                <Layers className="size-3.5 text-[#6B53C9]" aria-hidden="true" />
+                <Layers className="size-3.5 text-info" aria-hidden="true" />
                 + Logic Group (AND/OR)
               </Button>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={!canEdit}
                 onClick={() => handleAddNode('outcome')}
-                className="justify-start border-[#E4EBE6] bg-white text-[#18221D]"
+                className="justify-start border border-border"
               >
-                <CheckCircle2 className="size-3.5 text-[#145A32]" aria-hidden="true" />
-                + Outcome Terminal
+                <CheckCircle2 className="size-3.5 text-warning" aria-hidden="true" />
+                + Outcome Node
               </Button>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-[#E4EBE6] bg-white p-4">
-            <h2 className="text-sm font-semibold text-[#18221D]">Published Snapshots</h2>
-            <ul className="mt-2.5 flex flex-col gap-2">
-              {versions.map((v) => (
-                <li
-                  key={v._id}
-                  className="rounded-xl border border-[#E4EBE6] bg-[#F2F8F5] px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#18221D]">v{v.versionNumber}</span>
-                    <span className="font-mono-code text-[11px] text-[#442E96]">
-                      {v.sha256Hash.slice(0, 10)}…
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-[11px] text-[#748078]">{v.releaseNotes}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
+            </Card.Content>
+          </Card>
         </aside>
 
-        {/* Zone 2: PanelUI Flow Canvas + 4-Point Safety Bar */}
-        <div className="flex flex-col gap-4 lg:col-span-6">
-          <div className="rounded-2xl border border-[#E4EBE6] bg-white p-2">
+        {/* Zone 2: Dark PanelUI Flow Canvas + 4-Point Safety Bar */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card p-2">
             <Flow
               key={activePolicy._id}
               label={`${activePolicy.name} Policy Graph`}
-              defaultViewport={{ x: 20, y: 20, zoom: 0.72 }}
-              minZoom={0.25}
+              defaultViewport={{ x: 24, y: 24, zoom: 0.84 }}
+              minZoom={0.45}
+              maxZoom={1.8}
               fitViewOnMount
-              fitViewPadding={36}
+              fitViewPadding={32}
               onNodeDragEnd={(id, pos) => {
                 if (!canEdit) return;
                 mutatePolicy((prev) => ({
@@ -879,7 +963,7 @@ export function PolicyStudioPage() {
                 }));
               }}
               onConnect={handleCanvasConnect}
-              className="h-[460px] rounded-xl border-[#E4EBE6] bg-[#F2F8F5]"
+              className="h-[480px] rounded-xl border border-border bg-background"
             >
               <Flow.Background variant="dots" gap={24} />
 
@@ -887,6 +971,7 @@ export function PolicyStudioPage() {
                 const isSelected = node.id === selectedNodeId;
                 const isOffending = offendingSet.has(node.id);
                 const isTraced = traceNodeIds.has(node.id);
+                const dimmedByTrace = Boolean(traceResult) && !isTraced;
 
                 const badgeColor =
                   node.type === 'start'
@@ -911,10 +996,11 @@ export function PolicyStudioPage() {
                     shape={node.type === 'start' ? 'pill' : 'card'}
                     onPress={() => setSelectedNodeId(node.id)}
                     className={cn(
-                      'w-56 border-[#E4EBE6] bg-white shadow-none',
-                      isTraced && 'border-[#30C777] ring-2 ring-[#30C777]/40',
-                      isOffending && 'border-[#D95338] ring-2 ring-[#D95338]/40',
-                      isSelected && 'border-[#18221D] ring-2 ring-[#18221D]/20'
+                      'w-56 border-border bg-popover text-popover-foreground shadow-none transition-opacity duration-200',
+                      dimmedByTrace && 'opacity-35',
+                      isTraced && 'border-success ring-2 ring-success/40',
+                      isOffending && 'border-destructive ring-2 ring-destructive/40',
+                      isSelected && 'border-foreground/50 ring-2 ring-foreground/20'
                     )}
                   >
                     {node.type !== 'start' && <Flow.Handle id="in" position="left" />}
@@ -930,8 +1016,8 @@ export function PolicyStudioPage() {
                       </>
                     )}
 
-                    <Flow.NodeHeader className="border-[#E4EBE6] px-3 py-2">
-                      <Flow.NodeTitle className="truncate text-xs font-semibold text-[#18221D]">
+                    <Flow.NodeHeader className="border-border px-3 py-2">
+                      <Flow.NodeTitle className="truncate text-xs font-semibold text-foreground">
                         {node.label}
                       </Flow.NodeTitle>
                       <Flow.NodeBadge color={badgeColor}>
@@ -939,7 +1025,7 @@ export function PolicyStudioPage() {
                       </Flow.NodeBadge>
                     </Flow.NodeHeader>
                     <Flow.NodeContent className="px-3 py-2">
-                      <Flow.NodeDescription className="truncate font-mono-code text-[11px] text-[#748078]">
+                      <Flow.NodeDescription className="truncate font-mono text-[11px] text-muted-foreground">
                         {summarizeNodeConfig(node)}
                       </Flow.NodeDescription>
                     </Flow.NodeContent>
@@ -966,40 +1052,37 @@ export function PolicyStudioPage() {
                     variant="smoothstep"
                     arrow
                     animated={isTracedEdge}
-                    width={isTracedEdge ? 3 : 2}
-                    color={edgeColor}
+                    width={isTracedEdge ? 3 : traceResult ? 1.5 : 2}
+                    color={traceResult && !isTracedEdge ? undefined : edgeColor}
                     label={edge.port === 'next' ? 'NEXT' : edge.port.toUpperCase()}
                   />
                 );
               })}
 
               <Flow.Controls position="bottom-right" />
-              <Flow.MiniMap position="bottom-left" />
+              <Flow.MiniMap position="bottom-left" className="border-border bg-card" />
             </Flow>
           </div>
 
-          {/* 4-Point Logic Safety Checker Bar */}
-          <div className="rounded-2xl border border-[#E4EBE6] bg-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-[#18221D]">
-                  4-Point Pre-Publish Logic Safety Checker
-                </h2>
-                <p className="text-xs text-[#748078]">
-                  O(V + E) static verification before immutable version minting
-                </p>
+          <Card size="sm" className="rounded-2xl border-border bg-card shadow-none">
+            <Card.Header className="pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <Card.Title className="text-sm">4-Point Pre-Publish Logic Safety Checker</Card.Title>
+                  <Card.Description className="text-xs">
+                    O(V + E) static verification before immutable SHA-256 version freezing
+                  </Card.Description>
+                </div>
+                {compileReport && (
+                  <Badge variant={compileReport.valid ? 'success' : 'destructive'} size="sm">
+                    {compileReport.valid
+                      ? 'Ready to Publish'
+                      : `${compileReport.summary.errors} Blocking Error(s)`}
+                  </Badge>
+                )}
               </div>
-              {compileReport && (
-                <Badge
-                  variant={compileReport.valid ? 'success' : 'destructive'}
-                  size="sm"
-                >
-                  {compileReport.valid ? 'Ready to Publish' : `${compileReport.summary.errors} Blocking Error(s)`}
-                </Badge>
-              )}
-            </div>
-
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            </Card.Header>
+            <Card.Content className="grid gap-2.5 sm:grid-cols-2">
               {(compileReport?.checks || []).map((check) => {
                 const isPass = check.status === 'PASS';
                 const isWarn = check.status === 'WARN';
@@ -1016,43 +1099,43 @@ export function PolicyStudioPage() {
                     className={cn(
                       'flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors',
                       isPass
-                        ? 'border-[#E4EBE6] bg-[#F2F8F5]'
+                        ? 'border-border bg-surface hover:border-foreground/20'
                         : isWarn
-                          ? 'border-[#F2DF95] bg-[#FFF4C9]'
-                          : 'border-[#F5C5B3] bg-[#FFE5D9]'
+                          ? 'border-warning/30 bg-warning-soft'
+                          : 'border-destructive/40 bg-destructive-soft'
                     )}
                   >
                     {isPass ? (
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#145A32]" aria-hidden="true" />
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
                     ) : isWarn ? (
-                      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#7A5600]" aria-hidden="true" />
+                      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                     ) : (
-                      <XCircle className="mt-0.5 size-4 shrink-0 text-[#8F2D14]" aria-hidden="true" />
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
                     )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-[#18221D]">{check.name}</span>
-                        <span className="font-mono-code text-[10px] font-semibold">
+                        <span className="text-xs font-semibold text-foreground">{check.name}</span>
+                        <span className="font-mono text-[10px] font-semibold text-muted-foreground">
                           {check.status}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-[#748078]">{check.message}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{check.message}</p>
                     </div>
                   </button>
                 );
               })}
-            </div>
-          </div>
+            </Card.Content>
+          </Card>
         </div>
 
-        {/* Zone 3: PanelUI Inspector (Node Config + Live Trace Runner) */}
-        <div className="lg:col-span-3">
+        {/* Zone 3: Unclipped Dark PanelUI Inspector */}
+        <div className="min-w-0">
           <Inspector
             value={inspectorTab}
             onValueChange={(v) => setInspectorTab(v as 'edit' | 'trace')}
             className="w-full"
           >
-            <Inspector.Rail className="border border-[#E4EBE6] bg-white shadow-none">
+            <Inspector.Rail className="border border-border bg-card shadow-none">
               <Inspector.Tab value="edit" label="Node & Branch Inspector">
                 <SlidersHorizontal />
               </Inspector.Tab>
@@ -1061,36 +1144,54 @@ export function PolicyStudioPage() {
               </Inspector.Tab>
             </Inspector.Rail>
 
-            <Inspector.Panel className="min-h-[600px] w-full flex-1 border border-[#E4EBE6] bg-white shadow-none">
-              {/* Inspector Page 1: Node Editor */}
+            <Inspector.Panel className="min-h-[600px] w-full min-w-0 flex-1 border border-border bg-card shadow-none">
               <Inspector.Page value="edit">
                 {selectedNode ? (
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-2 border-b border-[#E4EBE6] pb-3">
-                      <div>
-                        <span className="font-mono-code text-[11px] text-[#748078]">
+                  <div className="flex min-w-0 flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                      <div className="min-w-0">
+                        <span className="block truncate font-mono text-[11px] text-muted-foreground">
                           {selectedNode.id}
                         </span>
-                        <h3 className="text-sm font-semibold text-[#18221D]">
+                        <h3 className="truncate text-sm font-semibold text-foreground">
                           {selectedNode.label}
                         </h3>
                       </div>
                       {canEdit && selectedNode.type !== 'start' && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Delete selected node"
-                          onClick={() => handleDeleteNode(selectedNode.id)}
-                          className="text-[#8F2D14] hover:bg-[#FFE5D9]"
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialog.Trigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label="Delete selected node"
+                                className="shrink-0 text-destructive hover:bg-destructive-soft"
+                              />
+                            }
+                          >
+                            <Trash2 className="size-4" />
+                          </AlertDialog.Trigger>
+                          <AlertDialog.Content tone="destructive">
+                            <AlertDialog.Title>Delete node "{selectedNode.label}"?</AlertDialog.Title>
+                            <AlertDialog.Description>
+                              Removing this node also disconnects any incoming or outgoing branch
+                              edges in the current draft.
+                            </AlertDialog.Description>
+                            <AlertDialog.Footer>
+                              <AlertDialog.Cancel />
+                              <AlertDialog.Action onClick={() => handleDeleteNode(selectedNode.id)}>
+                                Delete Node
+                              </AlertDialog.Action>
+                            </AlertDialog.Footer>
+                          </AlertDialog.Content>
+                        </AlertDialog>
                       )}
                     </div>
 
                     <Field name="nodeLabel">
                       <Field.Label>Node Label</Field.Label>
                       <Input
+                        className="h-9 w-full rounded-lg"
                         disabled={!canEdit}
                         value={selectedNode.label}
                         onChange={(e) => {
@@ -1127,7 +1228,7 @@ export function PolicyStudioPage() {
                               }))
                             }
                           >
-                            <Select.Trigger>
+                            <Select.Trigger className="h-9 w-full rounded-lg">
                               <Select.Value placeholder="Choose field" />
                             </Select.Trigger>
                             <Select.Content>
@@ -1157,7 +1258,7 @@ export function PolicyStudioPage() {
                               }))
                             }
                           >
-                            <Select.Trigger>
+                            <Select.Trigger className="h-9 w-full rounded-lg">
                               <Select.Value />
                             </Select.Trigger>
                             <Select.Content>
@@ -1194,7 +1295,7 @@ export function PolicyStudioPage() {
                                     }
                                     label="Boolean target"
                                   />
-                                  <span className="font-mono-code text-xs">
+                                  <span className="font-mono text-xs text-muted-foreground">
                                     {Boolean(selectedNode.config?.value) ? 'true' : 'false'}
                                   </span>
                                 </div>
@@ -1220,7 +1321,7 @@ export function PolicyStudioPage() {
                                     }))
                                   }
                                 >
-                                  <Select.Trigger>
+                                  <Select.Trigger className="h-9 w-full rounded-lg">
                                     <Select.Value />
                                   </Select.Trigger>
                                   <Select.Content>
@@ -1235,13 +1336,13 @@ export function PolicyStudioPage() {
                             }
                             return (
                               <Input
+                                className="h-9 w-full rounded-lg"
                                 disabled={!canEdit}
                                 type={fieldMeta?.type === 'number' ? 'number' : 'text'}
                                 value={String(selectedNode.config?.value ?? '')}
                                 onChange={(e) => {
                                   const raw = e.target.value;
-                                  const parsed =
-                                    fieldMeta?.type === 'number' ? Number(raw) : raw;
+                                  const parsed = fieldMeta?.type === 'number' ? Number(raw) : raw;
                                   mutatePolicy((prev) => ({
                                     ...prev,
                                     nodes: prev.nodes.map((n) =>
@@ -1261,7 +1362,7 @@ export function PolicyStudioPage() {
                     {selectedNode.type === 'logic_group' && (
                       <>
                         <Field name="combinator">
-                          <Field.Label>Group Combinator</Field.Label>
+                          <Field.Label>Combinator Mode</Field.Label>
                           <Select
                             disabled={!canEdit}
                             value={selectedNode.config?.combinator || 'AND'}
@@ -1280,7 +1381,7 @@ export function PolicyStudioPage() {
                               }))
                             }
                           >
-                            <Select.Trigger>
+                            <Select.Trigger className="h-9 w-full rounded-lg">
                               <Select.Value />
                             </Select.Trigger>
                             <Select.Content>
@@ -1291,7 +1392,7 @@ export function PolicyStudioPage() {
                         </Field>
 
                         <div className="flex flex-col gap-2">
-                          <span className="text-xs font-medium text-[#748078]">
+                          <span className="text-xs font-medium text-muted-foreground">
                             Sub-Rules ({(selectedNode.config?.conditions || []).length})
                           </span>
                           {(selectedNode.config?.conditions || []).map((cond: any, idx: number) => {
@@ -1299,12 +1400,13 @@ export function PolicyStudioPage() {
                             return (
                               <div
                                 key={idx}
-                                className="flex flex-col gap-2 rounded-xl border border-[#E4EBE6] bg-[#F2F8F5] p-2.5 text-xs"
+                                className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2.5 text-xs"
                               >
-                                <div className="font-mono-code font-medium text-[#18221D]">
+                                <div className="font-mono font-medium text-foreground">
                                   {cond.field} {cond.operator}
                                 </div>
                                 <Input
+                                  className="h-8 w-full rounded-lg"
                                   disabled={!canEdit}
                                   size="sm"
                                   type={fMeta?.type === 'number' ? 'number' : 'text'}
@@ -1342,6 +1444,7 @@ export function PolicyStudioPage() {
                         <Field name="outcomeCode">
                           <Field.Label>Outcome Code</Field.Label>
                           <Input
+                            className="h-9 w-full rounded-lg font-mono"
                             disabled={!canEdit}
                             value={selectedNode.config?.outcomeCode || ''}
                             onChange={(e) =>
@@ -1387,7 +1490,7 @@ export function PolicyStudioPage() {
                               }))
                             }
                           >
-                            <Select.Trigger>
+                            <Select.Trigger className="h-9 w-full rounded-lg">
                               <Select.Value />
                             </Select.Trigger>
                             <Select.Content>
@@ -1400,10 +1503,9 @@ export function PolicyStudioPage() {
                       </>
                     )}
 
-                    {/* Branch Target Wiring */}
                     {selectedNode.type !== 'outcome' && (
-                      <div className="mt-2 flex flex-col gap-2.5 border-t border-[#E4EBE6] pt-3">
-                        <span className="text-xs font-semibold text-[#18221D]">
+                      <div className="mt-2 flex flex-col gap-2.5 border-t border-border pt-3">
+                        <span className="text-xs font-semibold text-foreground">
                           Outgoing Branches
                         </span>
                         {selectedNode.type === 'start' ? (
@@ -1417,7 +1519,7 @@ export function PolicyStudioPage() {
                                 t && updateEdgeTarget(selectedNode.id, 'next', t)
                               }
                             >
-                              <Select.Trigger>
+                              <Select.Trigger className="h-9 w-full rounded-lg">
                                 <Select.Value placeholder="Select target" />
                               </Select.Trigger>
                               <Select.Content>
@@ -1441,7 +1543,7 @@ export function PolicyStudioPage() {
                                   t && updateEdgeTarget(selectedNode.id, 'true', t)
                                 }
                               >
-                                <Select.Trigger>
+                                <Select.Trigger className="h-9 w-full rounded-lg">
                                   <Select.Value placeholder="Select TRUE target" />
                                 </Select.Trigger>
                                 <Select.Content>
@@ -1463,7 +1565,7 @@ export function PolicyStudioPage() {
                                   t && updateEdgeTarget(selectedNode.id, 'false', t)
                                 }
                               >
-                                <Select.Trigger>
+                                <Select.Trigger className="h-9 w-full rounded-lg">
                                   <Select.Value placeholder="Select FALSE target" />
                                 </Select.Trigger>
                                 <Select.Content>
@@ -1481,27 +1583,38 @@ export function PolicyStudioPage() {
                     )}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#748078]">
+                  <p className="text-xs text-muted-foreground">
                     Select any node on the canvas to inspect or edit its rules.
                   </p>
                 )}
               </Inspector.Page>
 
-              {/* Inspector Page 2: Live Path Trace Runner */}
               <Inspector.Page value="trace">
-                <div className="flex flex-col gap-3">
-                  <div className="border-b border-[#E4EBE6] pb-2">
-                    <h3 className="text-sm font-semibold text-[#18221D]">
-                      Live Path Trace Runner
-                    </h3>
-                    <p className="text-xs text-[#748078]">
-                      Execute typed inputs against the current draft and highlight the traversal.
-                    </p>
+                <div className="flex min-w-0 flex-col gap-3">
+                  <div className="flex items-start justify-between gap-2 border-b border-border pb-2.5">
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Live Path Trace Runner
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Execute typed inputs and illuminate the traversed rule path.
+                      </p>
+                    </div>
+                    {traceResult && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Reset trace highlight"
+                        onClick={() => setTraceResult(null)}
+                      >
+                        <RotateCcw className="size-3.5" />
+                      </Button>
+                    )}
                   </div>
 
                   {activePolicy.fields.map((field) => (
                     <Field key={field.name} name={`test-${field.name}`}>
-                      <Field.Label className="font-mono-code text-xs">{field.name}</Field.Label>
+                      <Field.Label className="font-mono text-xs">{field.name}</Field.Label>
                       {field.type === 'boolean' ? (
                         <div className="flex items-center gap-2 pt-0.5">
                           <Switch
@@ -1511,7 +1624,7 @@ export function PolicyStudioPage() {
                             }
                             label={field.name}
                           />
-                          <span className="font-mono-code text-xs text-[#748078]">
+                          <span className="font-mono text-xs text-muted-foreground">
                             {Boolean(testPayload[field.name]) ? 'true' : 'false'}
                           </span>
                         </div>
@@ -1523,7 +1636,7 @@ export function PolicyStudioPage() {
                             setTestPayload((prev) => ({ ...prev, [field.name]: v }))
                           }
                         >
-                          <Select.Trigger>
+                          <Select.Trigger className="h-9 w-full rounded-lg">
                             <Select.Value />
                           </Select.Trigger>
                           <Select.Content>
@@ -1536,6 +1649,7 @@ export function PolicyStudioPage() {
                         </Select>
                       ) : (
                         <Input
+                          className="h-9 w-full rounded-lg"
                           type={field.type === 'number' ? 'number' : 'text'}
                           value={String(testPayload[field.name] ?? '')}
                           onChange={(e) =>
@@ -1550,11 +1664,7 @@ export function PolicyStudioPage() {
                     </Field>
                   ))}
 
-                  <Button
-                    shape="pill"
-                    onClick={handleRunTrace}
-                    className="mt-1 w-full bg-[#18221D] text-white hover:bg-[#27362E]"
-                  >
+                  <Button shape="pill" onClick={handleRunTrace} className="mt-1 w-full">
                     <Play className="size-3.5" aria-hidden="true" />
                     Execute Trace
                   </Button>
@@ -1568,9 +1678,9 @@ export function PolicyStudioPage() {
                   )}
 
                   {traceResult && (
-                    <div className="mt-2 flex flex-col gap-2 rounded-xl border border-[#E4EBE6] bg-[#F2F8F5] p-3">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono-code text-xs font-semibold text-[#18221D]">
+                    <div className="mt-2 flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-mono text-xs font-semibold text-foreground">
                           {traceResult.outcome}
                         </span>
                         <Badge
