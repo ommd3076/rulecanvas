@@ -408,7 +408,7 @@ export function OverviewPage() {
                       <Steps.Item key={step.step} step={idx} completed>
                         <Steps.Trigger>
                           <Steps.Indicator />
-                          <div>
+                          <div className="flex flex-col items-start gap-0.5 text-left">
                             <Steps.Title>
                               {step.label} ({step.portTaken})
                             </Steps.Title>

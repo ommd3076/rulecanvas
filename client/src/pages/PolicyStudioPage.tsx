@@ -1701,7 +1701,7 @@ export function PolicyStudioPage() {
                           <Steps.Item key={step.step} step={stepIdx} completed>
                             <Steps.Trigger>
                               <Steps.Indicator />
-                              <div>
+                              <div className="flex flex-col items-start gap-0.5 text-left">
                                 <Steps.Title className="text-xs">
                                   {step.label} ({step.portTaken})
                                 </Steps.Title>

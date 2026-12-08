@@ -29,10 +29,11 @@
 
 ## 3. Two-Minute Live Demo Walkthrough
 
-1. **Sign In (`/login`):** Click **Elena Vance (Admin)** (`admin@ennorm.io`). Show the **Operations Overview (`/`)** KPIs, Panelo UI stacked volume chart (toggle Chart/Table view), and Outcome Distribution pie chart.
-2. **Policy Studio (`/studio`):** Open `Cross-Border Treasury & AML Wire Clearinghouse`.
-   - Select **Live Path Trace Runner** in the right `Inspector` rail and execute a wire payload (`amount_usd: 38500`) — show the highlighted traversal across the `Flow` canvas.
-   - Show the **4-Point Pre-Publish Logic Safety Checker** bar below the canvas, then click **Compile & Publish v2** to freeze a new SHA-256 Version Fingerprint.
-3. **Shadow-Mode Drift Lab (`/drift`):** Compare **Published v1** vs **Current Studio Draft** (or **Published v2**). Show the flipped decision count (`CLEAR_INSTANT -> HOLD_COMPLIANCE`), transition breakdown matrix, and click any flipped row to inspect the side-by-side Trace Diff sheet.
-4. **Audit Ledger & Escalation Review Queue (`/audit`):** Switch to **Escalation Review Queue** (`LaneBoard`), click a `PENDING_REVIEW` case, inspect its deterministic rule trace, enter a compliance note, and click **Approve** or **Reject**.
-5. **Governance & Live JWT API (`/governance`):** Click **Mint Fresh Bearer JWT**, click **Send Stateless JWT Request** to invoke `POST /api/v1/evaluate/treasury-aml-wire`, inspect the HTTP `201` Decision Receipt + `RateLimit` header, and view the live RBAC User & MongoDB Session tables.
+1. **Sign In (`/login`):** Click **Elena Vance (Admin)** (`admin@ennorm.io`). Show the **Operations Overview (`/`)** 4-column KPIs, PanelUI dark Decision Volume stacked bar chart, Outcome Distribution donut chart, and Active Enterprise Policies frame.
+2. **Global Command Launcher (`Cmd+K` / `⌘K`):** Press `⌘K` (or click **Search commands…** in the top bar) to jump between Overview, Policy Studio, Drift Lab, Audit & Escalations, and Governance.
+3. **Policy Studio (`/studio` or `/policies/:id/studio`):** Open `Cross-Border Treasury & AML Wire Clearinghouse`.
+   - Select **Live Path Trace Runner** in the right `Inspector` rail and execute a wire payload (`amount_usd: 38500`) — show the highlighted traversal across the dark `Flow` canvas (with non-traversed nodes dimmed cleanly).
+   - Click the **4-Point Static Compiler Safety** pill to inspect the diagnostic checks, or view the 4-point bar below the canvas, then click **Compile & Publish v2** to freeze a new SHA-256 Version Fingerprint.
+4. **Shadow-Mode Drift Lab (`/drift` or `/policies/:id/drift`):** Compare **Published v1** vs **Current Studio Draft** (or **Published v2**). Show the flipped decision count (`CLEAR_INSTANT -> HOLD_COMPLIANCE`), transition breakdown matrix, Panelo UI Candidate Outcome Share chart, and click any flipped row to inspect the side-by-side Trace Diff sheet.
+5. **Audit Ledger & Escalation Review Queue (`/audit`):** Inspect the paginated **Audit Ledger** (`Pagination` + `Chip.Group` filters), then switch to **Escalation Review Queue** (`LaneBoard`), click a `PENDING_REVIEW` case, inspect its deterministic rule trace, enter a compliance note, and click **Approve** or **Reject** (`AlertDialog` confirmation).
+6. **Governance & Live JWT API (`/governance`):** Click **Mint Fresh Bearer JWT**, click **Send Stateless JWT Request** to invoke `POST /api/v1/evaluate/treasury-aml-wire`, inspect the HTTP `201` Decision Receipt + `RateLimit` header, and view the live RBAC User & MongoDB Session tables.
