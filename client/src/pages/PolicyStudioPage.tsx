@@ -1072,7 +1072,7 @@ export function PolicyStudioPage() {
                     }
                   }}
                   title={`${check.name}: ${check.message}`}
-                  className="flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs transition-colors hover:bg-surface"
+                  className="flex items-center justify-between gap-1.5 px-2.5 py-2 text-left text-xs transition-colors hover:bg-surface"
                 >
                   <div className="flex min-w-0 items-center gap-1.5">
                     {isPass ? (
