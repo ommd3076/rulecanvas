@@ -165,9 +165,9 @@ export function GovernancePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center gap-3 text-sm text-[#748078]">
+      <div className="flex min-h-[40vh] items-center justify-center gap-3 text-sm text-muted-foreground">
         <Spinner size="md" />
-        <span>Loading Governance & Security Telemetry...</span>
+        <span>Loading Governance &amp; Security Telemetry...</span>
       </div>
     );
   }
@@ -175,37 +175,30 @@ export function GovernancePage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-[#18221D]">
-          Governance, RBAC & Live JWT API
+        <h1 className="text-2xl font-semibold text-foreground">
+          Governance, RBAC &amp; Live JWT API
         </h1>
-        <p className="mt-1 text-sm text-[#748078]">
+        <p className="mt-1 text-sm text-muted-foreground">
           Manage role permissions, inspect MongoDB-backed Express sessions, and invoke the stateless
           JWT Decision API with live rate-limit headers.
         </p>
       </div>
 
-      {/* Top Row: Live Stateless JWT API Tester + Session & Rate-Limit Status */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="rounded-2xl border-[#E4EBE6] bg-white shadow-none lg:col-span-7">
+        <Card className="rounded-2xl border-border bg-card shadow-none lg:col-span-7">
           <Card.Header>
             <Card.Title className="flex items-center gap-2 text-base">
-              <KeyRound className="size-4 text-[#30C777]" aria-hidden="true" />
+              <KeyRound className="size-4 text-success" aria-hidden="true" />
               Live Stateless JWT Decision API Tester
             </Card.Title>
             <Card.Description>
-              Calls <code className="font-mono">POST /api/v1/evaluate/:slug</code> with a
-              signed Bearer JWT and persists a live Decision Receipt.
+              Calls <code className="font-mono">POST /api/v1/evaluate/:slug</code> with a signed
+              Bearer JWT and persists a live Decision Receipt.
             </Card.Description>
           </Card.Header>
           <Card.Content className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                shape="pill"
-                variant="outline"
-                onClick={handleMintToken}
-                className="border-[#E4EBE6] bg-white text-[#18221D]"
-              >
+              <Button size="sm" shape="pill" variant="secondary" onClick={handleMintToken}>
                 <KeyRound className="size-3.5" aria-hidden="true" />
                 Mint Fresh Bearer JWT
               </Button>
@@ -260,30 +253,25 @@ export function GovernancePage() {
             </Field>
 
             <div className="flex items-center justify-between gap-3">
-              <Button
-                shape="pill"
-                loading={sendingJwt}
-                onClick={handleSendJwtEvaluate}
-                className="bg-[#18221D] text-white hover:bg-[#27362E]"
-              >
+              <Button shape="pill" loading={sendingJwt} onClick={handleSendJwtEvaluate}>
                 <Play className="size-3.5" aria-hidden="true" />
                 Send Stateless JWT Request
               </Button>
             </div>
 
             {apiResponse && (
-              <div className="rounded-xl border border-[#E4EBE6] bg-[#F2F8F5] p-3.5">
+              <div className="rounded-xl border border-border bg-code p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant={apiResponse.ok ? 'success' : 'destructive'} size="sm">
                     HTTP {apiResponse.status}
                   </Badge>
                   {apiResponse.rateLimitHeader && (
-                    <span className="font-mono text-[11px] text-[#748078]">
+                    <span className="font-mono text-[11px] text-muted-foreground">
                       RateLimit: {apiResponse.rateLimitHeader}
                     </span>
                   )}
                 </div>
-                <pre className="mt-2 max-h-56 overflow-auto font-mono text-xs text-[#18221D]">
+                <pre className="mt-2 max-h-56 overflow-auto font-mono text-xs text-code-foreground">
                   {JSON.stringify(apiResponse.data, null, 2)}
                 </pre>
               </div>
@@ -291,18 +279,18 @@ export function GovernancePage() {
           </Card.Content>
         </Card>
 
-        <Card className="rounded-2xl border-[#E4EBE6] bg-white shadow-none lg:col-span-5">
+        <Card className="rounded-2xl border-border bg-card shadow-none lg:col-span-5">
           <Card.Header>
             <Card.Title className="flex items-center gap-2 text-base">
-              <ShieldCheck className="size-4 text-[#30C777]" aria-hidden="true" />
-              Session & Rate-Limit Telemetry
+              <ShieldCheck className="size-4 text-success" aria-hidden="true" />
+              Session &amp; Rate-Limit Telemetry
             </Card.Title>
             <Card.Description>
               Stateful dashboard session store (connect-mongo) and API quota windows.
             </Card.Description>
           </Card.Header>
           <Card.Content className="flex flex-col gap-4">
-            <Frame className="rounded-xl border-[#E4EBE6] bg-[#F2F8F5]">
+            <Frame className="rounded-xl border-border bg-surface">
               <Frame.Header>
                 <Frame.Title>Current Express Session</Frame.Title>
                 <Frame.Action>
@@ -311,17 +299,17 @@ export function GovernancePage() {
                   </Badge>
                 </Frame.Action>
               </Frame.Header>
-              <Frame.Panel className="bg-white">
+              <Frame.Panel className="bg-card">
                 <Frame.Row className="justify-between text-xs">
-                  <span className="text-[#748078]">Session ID</span>
-                  <span className="font-mono text-[#18221D]">{sessionId || 'Active Cookie'}</span>
+                  <span className="text-muted-foreground">Session ID</span>
+                  <span className="font-mono text-foreground">{sessionId || 'Active Cookie'}</span>
                 </Frame.Row>
                 <Frame.Row className="justify-between text-xs">
-                  <span className="text-[#748078]">Authenticated User</span>
-                  <span className="font-mono text-[#18221D]">{user?.email}</span>
+                  <span className="text-muted-foreground">Authenticated User</span>
+                  <span className="font-mono text-foreground">{user?.email}</span>
                 </Frame.Row>
                 <Frame.Row className="justify-between text-xs">
-                  <span className="text-[#748078]">RBAC Role</span>
+                  <span className="text-muted-foreground">RBAC Role</span>
                   <Badge variant="info" size="sm" className="capitalize">
                     {user?.role}
                   </Badge>
@@ -330,15 +318,17 @@ export function GovernancePage() {
             </Frame>
 
             <div className="flex flex-col gap-2">
-              <h3 className="text-xs font-semibold text-[#748078]">Active Rate-Limit Policies</h3>
+              <h3 className="text-xs font-semibold text-muted-foreground">
+                Active Rate-Limit Policies
+              </h3>
               {Object.entries(rateLimits).map(([key, cfg]) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between rounded-xl border border-[#E4EBE6] bg-white px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs"
                 >
                   <div>
-                    <div className="font-mono font-medium text-[#18221D]">{cfg.scope}</div>
-                    <div className="text-[11px] text-[#748078]">
+                    <div className="font-mono font-medium text-foreground">{cfg.scope}</div>
+                    <div className="text-[11px] text-muted-foreground">
                       Window: {Math.round(cfg.windowMs / 60000)} min
                     </div>
                   </div>
@@ -363,12 +353,11 @@ export function GovernancePage() {
         </Card>
       </div>
 
-      {/* RBAC Team Administration (Admin only) */}
-      <Card className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+      <Card className="rounded-2xl border-border bg-card shadow-none">
         <Card.Header>
           <Card.Title className="flex items-center gap-2 text-base">
-            <Users className="size-4 text-[#6B53C9]" aria-hidden="true" />
-            RBAC User & Session Administration
+            <Users className="size-4 text-info" aria-hidden="true" />
+            RBAC User &amp; Session Administration
           </Card.Title>
           <Card.Description>
             Role-Based Access Control enforced across Express middleware and MongoDB sessions.
@@ -381,8 +370,8 @@ export function GovernancePage() {
               <Alert.Title>Administrator permission required</Alert.Title>
               <Alert.Description>
                 You are signed in as <strong>{user?.role}</strong>. Sign in as{' '}
-                <code className="font-mono">admin@ennorm.io</code> to manage team roles and
-                inspect all MongoDB Express sessions.
+                <code className="font-mono">admin@ennorm.io</code> to manage team roles and inspect
+                all MongoDB Express sessions.
               </Alert.Description>
             </Alert>
           ) : (
@@ -401,10 +390,10 @@ export function GovernancePage() {
                   {users.map((u) => (
                     <Table.Row key={u.id}>
                       <Table.Cell>
-                        <div className="font-medium text-[#18221D]">{u.name}</div>
-                        <div className="font-mono text-xs text-[#748078]">{u.email}</div>
+                        <div className="font-medium text-foreground">{u.name}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{u.email}</div>
                       </Table.Cell>
-                      <Table.Cell className="text-xs text-[#748078]">
+                      <Table.Cell className="text-xs text-muted-foreground">
                         {u.department || 'Governance'}
                       </Table.Cell>
                       <Table.Cell>
@@ -441,7 +430,7 @@ export function GovernancePage() {
                           label={`Toggle ${u.email} active status`}
                         />
                       </Table.Cell>
-                      <Table.Cell align="end" className="font-mono text-xs text-[#748078]">
+                      <Table.Cell align="end" className="font-mono text-xs text-muted-foreground">
                         {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : 'Never'}
                       </Table.Cell>
                     </Table.Row>
@@ -450,7 +439,7 @@ export function GovernancePage() {
               </Table>
 
               <div>
-                <h3 className="mb-2 text-xs font-semibold text-[#748078]">
+                <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
                   Persisted MongoDB Sessions ({sessions.length})
                 </h3>
                 <Table density="compact" framed maxHeight="220px">
@@ -464,7 +453,7 @@ export function GovernancePage() {
                   <Table.Body>
                     {sessions.map((s) => (
                       <Table.Row key={s.sessionId}>
-                        <Table.Cell className="font-mono text-xs text-[#18221D]">
+                        <Table.Cell className="font-mono text-xs text-foreground">
                           {s.sessionId.slice(0, 18)}…{' '}
                           {s.isCurrentSession && (
                             <Badge variant="success" size="sm" className="ms-2">
@@ -472,10 +461,10 @@ export function GovernancePage() {
                             </Badge>
                           )}
                         </Table.Cell>
-                        <Table.Cell className="font-mono text-xs text-[#748078]">
+                        <Table.Cell className="font-mono text-xs text-muted-foreground">
                           {s.passportUserId || '—'}
                         </Table.Cell>
-                        <Table.Cell align="end" className="font-mono text-xs text-[#748078]">
+                        <Table.Cell align="end" className="font-mono text-xs text-muted-foreground">
                           {new Date(s.expires).toLocaleString()}
                         </Table.Cell>
                       </Table.Row>

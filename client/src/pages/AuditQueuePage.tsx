@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Search, ShieldAlert } from 'lucide-react';
 import { Alert } from '@/components/panelui/alert';
+import { AlertDialog } from '@/components/panelui/alert-dialog';
 import { Badge } from '@/components/panelui/badge';
 import { Button } from '@/components/panelui/button';
 import { Card } from '@/components/panelui/card';
@@ -9,6 +10,7 @@ import { Chip } from '@/components/panelui/chip';
 import { Field } from '@/components/panelui/field';
 import { Input } from '@/components/panelui/input';
 import { LaneBoard, type LaneBoardCard, type LaneBoardLane } from '@/components/panelui/lane-board';
+import { Pagination } from '@/components/panelui/pagination';
 import { Select } from '@/components/panelui/select';
 import { Sheet } from '@/components/panelui/sheet';
 import { Spinner } from '@/components/panelui/spinner';
@@ -24,6 +26,8 @@ import type { EvaluationRun, Policy, ReviewStatus } from '@/lib/types';
 interface EscalationCard extends LaneBoardCard {
   run: EvaluationRun;
 }
+
+const PAGE_SIZE = 12;
 
 function statusBadgeVariant(status: string): 'success' | 'warning' | 'destructive' {
   if (status === 'APPROVED') return 'success';
@@ -48,6 +52,7 @@ export function AuditQueuePage() {
   const [slugFilter, setSlugFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchText, setSearchText] = useState('');
+  const [page, setPage] = useState(1);
 
   const [selectedRun, setSelectedRun] = useState<EvaluationRun | null>(null);
   const [reviewerNote, setReviewerNote] = useState('');
@@ -67,6 +72,7 @@ export function AuditQueuePage() {
     setPolicies(pRes.policies);
     setRuns(aRes.runs);
     setReviews(rRes.items);
+    setPage(1);
   }, [slugFilter, statusFilter, searchText]);
 
   useEffect(() => {
@@ -81,6 +87,12 @@ export function AuditQueuePage() {
       active = false;
     };
   }, [refreshAll]);
+
+  const totalPages = Math.max(1, Math.ceil(runs.length / PAGE_SIZE));
+  const pagedRuns = useMemo(
+    () => runs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [runs, page]
+  );
 
   const lanes = useMemo<LaneBoardLane<EscalationCard>[]>(() => {
     const byStatus = (status: ReviewStatus) =>
@@ -158,12 +170,11 @@ export function AuditQueuePage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-[#18221D]">
-            Audit Ledger & Escalation Queue
+          <h1 className="text-2xl font-semibold text-foreground">
+            Audit Ledger &amp; Escalation Queue
           </h1>
-          <p className="mt-1 text-sm text-[#748078]">
-            Immutable decision receipts with SHA-256 policy fingerprints and human escalation
-            adjudication.
+          <p className="mt-1 text-sm text-muted-foreground">
+            Immutable decision receipts with SHA-256 policy fingerprints and human escalation adjudication.
           </p>
         </div>
 
@@ -200,7 +211,7 @@ export function AuditQueuePage() {
         }}
         variant="segmented"
       >
-        <Tabs.List className="border border-[#E4EBE6] bg-white">
+        <Tabs.List className="border border-border bg-surface">
           <Tabs.Trigger value="ledger">
             Audit Ledger <Tabs.Badge>{runs.length}</Tabs.Badge>
           </Tabs.Trigger>
@@ -213,7 +224,7 @@ export function AuditQueuePage() {
         </Tabs.List>
 
         <Tabs.Content value="ledger">
-          <Card className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+          <Card className="rounded-2xl border-border bg-card shadow-none">
             <Card.Header>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="w-full max-w-xs">
@@ -255,61 +266,73 @@ export function AuditQueuePage() {
               </div>
             </Card.Header>
 
-            <Card.Content>
+            <Card.Content className="flex flex-col gap-4">
               {loading ? (
-                <div className="flex items-center justify-center py-12 text-sm text-[#748078]">
+                <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
                   <Spinner size="md" />
                 </div>
               ) : (
-                <Table density="compact" framed maxHeight="480px">
-                  <Table.Header>
-                    <Table.Row>
-                      <Table.Head>Timestamp</Table.Head>
-                      <Table.Head>Policy & Version</Table.Head>
-                      <Table.Head>Outcome</Table.Head>
-                      <Table.Head>Status</Table.Head>
-                      <Table.Head>SHA-256 Fingerprint</Table.Head>
-                      <Table.Head>Review State</Table.Head>
-                      <Table.Head align="end">Steps</Table.Head>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
-                    {runs.map((run) => (
-                      <Table.Row
-                        key={run._id}
-                        onClick={() => openReceiptSheet(run)}
-                        className="cursor-pointer"
-                      >
-                        <Table.Cell className="font-mono text-xs text-[#748078]">
-                          {new Date(run.createdAt).toLocaleString()}
-                        </Table.Cell>
-                        <Table.Cell>
-                          <div className="text-xs font-medium text-[#18221D]">{run.slug}</div>
-                          <div className="text-[11px] text-[#748078]">
-                            v{run.policyVersion} · {run.mode}
-                          </div>
-                        </Table.Cell>
-                        <Table.Cell className="font-mono text-xs font-medium text-[#18221D]">
-                          {run.outcome}
-                        </Table.Cell>
-                        <Table.Cell>
-                          <Badge variant={statusBadgeVariant(run.decisionStatus)} size="sm">
-                            {run.decisionStatus}
-                          </Badge>
-                        </Table.Cell>
-                        <Table.Cell className="font-mono text-xs text-[#442E96]">
-                          {run.policyHash.slice(0, 14)}…
-                        </Table.Cell>
-                        <Table.Cell className="font-mono text-xs text-[#748078]">
-                          {run.reviewStatus}
-                        </Table.Cell>
-                        <Table.Cell align="end" className="font-mono text-xs">
-                          {run.trace.length}
-                        </Table.Cell>
+                <>
+                  <Table density="compact" framed maxHeight="480px">
+                    <Table.Header>
+                      <Table.Row>
+                        <Table.Head>Timestamp</Table.Head>
+                        <Table.Head>Policy &amp; Version</Table.Head>
+                        <Table.Head>Outcome</Table.Head>
+                        <Table.Head>Status</Table.Head>
+                        <Table.Head>SHA-256 Fingerprint</Table.Head>
+                        <Table.Head>Review State</Table.Head>
+                        <Table.Head align="end">Steps</Table.Head>
                       </Table.Row>
-                    ))}
-                  </Table.Body>
-                </Table>
+                    </Table.Header>
+                    <Table.Body>
+                      {pagedRuns.map((run) => (
+                        <Table.Row
+                          key={run._id}
+                          onClick={() => openReceiptSheet(run)}
+                          className="cursor-pointer"
+                        >
+                          <Table.Cell className="font-mono text-xs text-muted-foreground">
+                            {new Date(run.createdAt).toLocaleString()}
+                          </Table.Cell>
+                          <Table.Cell>
+                            <div className="text-xs font-medium text-foreground">{run.slug}</div>
+                            <div className="text-[11px] text-muted-foreground">
+                              v{run.policyVersion} · {run.mode}
+                            </div>
+                          </Table.Cell>
+                          <Table.Cell className="font-mono text-xs font-medium text-foreground">
+                            {run.outcome}
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Badge variant={statusBadgeVariant(run.decisionStatus)} size="sm">
+                              {run.decisionStatus}
+                            </Badge>
+                          </Table.Cell>
+                          <Table.Cell className="font-mono text-xs text-info-foreground">
+                            {run.policyHash.slice(0, 14)}…
+                          </Table.Cell>
+                          <Table.Cell className="font-mono text-xs text-muted-foreground">
+                            {run.reviewStatus}
+                          </Table.Cell>
+                          <Table.Cell align="end" className="font-mono text-xs text-muted-foreground">
+                            {run.trace.length}
+                          </Table.Cell>
+                        </Table.Row>
+                      ))}
+                    </Table.Body>
+                  </Table>
+
+                  <Pagination
+                    count={totalPages}
+                    page={page}
+                    onPageChange={setPage}
+                    size="sm"
+                    aria-label="Audit ledger pagination"
+                  >
+                    <Pagination.Status pageSize={PAGE_SIZE} total={runs.length} />
+                  </Pagination>
+                </>
               )}
             </Card.Content>
           </Card>
@@ -356,17 +379,17 @@ export function AuditQueuePage() {
               return (
                 <div onClick={() => openReceiptSheet(run)} className="cursor-pointer">
                   <div className="flex items-center justify-between gap-2">
-                    <LaneBoard.Title className="text-sm font-semibold text-[#18221D]">
+                    <LaneBoard.Title className="text-sm font-semibold text-foreground">
                       {run.outcome}
                     </LaneBoard.Title>
-                    <LaneBoard.Meta className="text-xs font-semibold text-[#18221D]">
+                    <LaneBoard.Meta className="text-xs font-semibold text-foreground">
                       {highlightMetric}
                     </LaneBoard.Meta>
                   </div>
-                  <LaneBoard.Code className="text-xs text-[#748078]">
+                  <LaneBoard.Code className="text-xs text-muted-foreground">
                     {run.slug} · v{run.policyVersion}
                   </LaneBoard.Code>
-                  <p className="mt-1.5 line-clamp-2 text-xs text-[#748078]">
+                  <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">
                     {run.reviewerNote ||
                       run.trace[run.trace.length - 2]?.details ||
                       'Awaiting human adjudication'}
@@ -385,7 +408,7 @@ export function AuditQueuePage() {
                     >
                       {run.reviewStatus}
                     </LaneBoard.Tag>
-                    <LaneBoard.Meta className="text-[11px] text-[#748078]">
+                    <LaneBoard.Meta className="text-[11px] text-muted-foreground">
                       {run.trace.length} steps
                     </LaneBoard.Meta>
                   </LaneBoard.Row>
@@ -396,7 +419,6 @@ export function AuditQueuePage() {
         </Tabs.Content>
       </Tabs>
 
-      {/* Receipt Inspection & Escalation Adjudication Sheet */}
       <Sheet side="right" open={Boolean(selectedRun)} onOpenChange={(open) => !open && setSelectedRun(null)}>
         <Sheet.Content className="w-[min(34rem,92vw)]">
           {selectedRun && (
@@ -416,14 +438,14 @@ export function AuditQueuePage() {
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-semibold text-[#748078]">Input Payload</h3>
-                  <pre className="mt-1.5 overflow-auto rounded-xl border border-[#E4EBE6] bg-[#F2F8F5] p-3 font-mono text-xs text-[#18221D]">
+                  <h3 className="text-xs font-semibold text-muted-foreground">Input Payload</h3>
+                  <pre className="mt-1.5 overflow-auto rounded-xl border border-border bg-code p-3 font-mono text-xs text-code-foreground">
                     {JSON.stringify(selectedRun.inputPayload, null, 2)}
                   </pre>
                 </div>
 
                 <div>
-                  <h3 className="mb-2 text-xs font-semibold text-[#748078]">
+                  <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
                     Deterministic Rule Trace
                   </h3>
                   <Steps orientation="vertical" value={selectedRun.trace.length - 1}>
@@ -446,10 +468,10 @@ export function AuditQueuePage() {
                 </div>
 
                 {selectedRun.reviewStatus !== 'NONE' && (
-                  <Card size="sm" className="rounded-2xl border-[#E4EBE6] bg-[#F2F8F5] shadow-none">
+                  <Card size="sm" className="rounded-2xl border-border bg-surface shadow-none">
                     <Card.Header className="pb-2">
                       <Card.Title className="flex items-center gap-1.5 text-sm">
-                        <ShieldAlert className="size-4 text-[#7A5600]" aria-hidden="true" />
+                        <ShieldAlert className="size-4 text-warning" aria-hidden="true" />
                         Escalation Adjudication
                       </Card.Title>
                       <Card.Action>
@@ -460,8 +482,8 @@ export function AuditQueuePage() {
                     </Card.Header>
                     <Card.Content className="flex flex-col gap-3">
                       {selectedRun.reviewedBy && (
-                        <p className="text-xs text-[#748078]">
-                          Last adjudicated by <strong>{selectedRun.reviewedBy}</strong>
+                        <p className="text-xs text-muted-foreground">
+                          Last adjudicated by <strong className="text-foreground">{selectedRun.reviewedBy}</strong>
                         </p>
                       )}
 
@@ -482,7 +504,6 @@ export function AuditQueuePage() {
                             shape="pill"
                             loading={adjudicating}
                             onClick={() => handleAdjudicate('APPROVED')}
-                            className="bg-[#30C777] text-[#18221D] hover:bg-[#28B369]"
                           >
                             <CheckCircle2 className="size-3.5" aria-hidden="true" />
                             Approve
@@ -490,22 +511,40 @@ export function AuditQueuePage() {
                           <Button
                             size="sm"
                             shape="pill"
-                            variant="outline"
+                            variant="secondary"
                             loading={adjudicating}
                             onClick={() => handleAdjudicate('INFO_REQUESTED')}
-                            className="border-[#E4EBE6] bg-white text-[#18221D]"
                           >
                             Request Info
                           </Button>
-                          <Button
-                            size="sm"
-                            shape="pill"
-                            variant="destructive"
-                            loading={adjudicating}
-                            onClick={() => handleAdjudicate('REJECTED')}
-                          >
-                            Reject
-                          </Button>
+
+                          <AlertDialog>
+                            <AlertDialog.Trigger
+                              render={
+                                <Button
+                                  size="sm"
+                                  shape="pill"
+                                  variant="destructive"
+                                  loading={adjudicating}
+                                />
+                              }
+                            >
+                              Reject
+                            </AlertDialog.Trigger>
+                            <AlertDialog.Content tone="destructive">
+                              <AlertDialog.Title>Confirm escalation rejection?</AlertDialog.Title>
+                              <AlertDialog.Description>
+                                Marking this receipt REJECTED records an immutable block rationale
+                                attributed to your compliance account.
+                              </AlertDialog.Description>
+                              <AlertDialog.Footer>
+                                <AlertDialog.Cancel />
+                                <AlertDialog.Action onClick={() => handleAdjudicate('REJECTED')}>
+                                  Confirm Reject
+                                </AlertDialog.Action>
+                              </AlertDialog.Footer>
+                            </AlertDialog.Content>
+                          </AlertDialog>
                         </div>
                       )}
                     </Card.Content>

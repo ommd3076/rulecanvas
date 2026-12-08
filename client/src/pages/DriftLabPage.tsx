@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, GitCompareArrows, RefreshCw, ShieldAlert } from 'lucide-react';
-import { BarChart } from '@/components/panelui/bar-chart';
+import { PieChart as PaneloPieChart } from '@/components/panelo-ui/blocks/charts/pie-chart';
 import { Badge } from '@/components/panelui/badge';
+import { BarChart } from '@/components/panelui/bar-chart';
 import { Button } from '@/components/panelui/button';
 import { Card } from '@/components/panelui/card';
 import { Chip } from '@/components/panelui/chip';
@@ -19,6 +21,9 @@ import type { DriftCase, DriftReport, Policy, PolicyVersion } from '@/lib/types'
 
 export function DriftLabPage() {
   const toast = useToast();
+  const params = useParams<{ id?: string }>();
+  const [searchParams] = useSearchParams();
+
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
 
@@ -87,8 +92,11 @@ export function DriftLabPage() {
       .then(async (res) => {
         if (!active) return;
         setPolicies(res.policies);
-        if (res.policies[0]) {
-          await handleSelectPolicy(res.policies[0]._id);
+        const requestedId = params.id || searchParams.get('policy');
+        const target =
+          res.policies.find((p) => p._id === requestedId) || res.policies[0] || null;
+        if (target) {
+          await handleSelectPolicy(target._id);
         }
       })
       .finally(() => {
@@ -97,11 +105,11 @@ export function DriftLabPage() {
     return () => {
       active = false;
     };
-  }, [handleSelectPolicy]);
+  }, [handleSelectPolicy, params.id, searchParams]);
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center gap-3 text-sm text-[#748078]">
+      <div className="flex min-h-[40vh] items-center justify-center gap-3 text-sm text-muted-foreground">
         <Spinner size="md" />
         <span>Initializing Shadow-Mode Drift Simulator...</span>
       </div>
@@ -137,22 +145,28 @@ export function DriftLabPage() {
     candidate: report?.outcomeCounts.candidate[outcome] || 0,
   }));
 
+  const candidateShareData = outcomeKeys
+    .map((outcome) => ({
+      label: outcome,
+      value: report?.outcomeCounts.candidate[outcome] || 0,
+    }))
+    .filter((d) => d.value > 0);
+
   return (
     <div className="flex flex-col gap-6">
-      {/* Header & Version Comparison Bar */}
-      <Card className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+      <Card className="rounded-2xl border-border bg-card shadow-none">
         <Card.Content className="flex flex-wrap items-end justify-between gap-4 pt-6">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold text-[#18221D]">
+            <h1 className="text-2xl font-semibold text-foreground">
               Shadow-Mode Drift Lab
             </h1>
-            <p className="text-sm text-[#748078]">
+            <p className="text-sm text-muted-foreground">
               Replay historical MongoDB decision payloads across two policy versions before deploying.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="w-64">
+            <div className="w-60">
               <Select
                 value={selectedPolicyId}
                 items={policies.map((p) => ({ value: p._id, label: p.name }))}
@@ -190,7 +204,7 @@ export function DriftLabPage() {
               </Select>
             </div>
 
-            <span className="text-xs font-medium text-[#748078]">vs</span>
+            <span className="text-xs font-medium text-muted-foreground">vs</span>
 
             <div className="w-56">
               <Select
@@ -215,7 +229,6 @@ export function DriftLabPage() {
               shape="pill"
               loading={running}
               onClick={() => runSimulation(selectedPolicyId, baselineRef, candidateRef, true)}
-              className="bg-[#18221D] text-white hover:bg-[#27362E]"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
               Replay Cases
@@ -224,11 +237,10 @@ export function DriftLabPage() {
         </Card.Content>
       </Card>
 
-      {/* Drift KPI Row */}
       {report && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Kpi surface className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+            <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
               <Kpi.Header>
                 <Kpi.Title>Historical Cases Replayed</Kpi.Title>
                 <Kpi.Icon tone="neutral">
@@ -243,7 +255,7 @@ export function DriftLabPage() {
               <Kpi.Footer>Stored EvaluationRuns re-executed</Kpi.Footer>
             </Kpi>
 
-            <Kpi surface className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+            <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
               <Kpi.Header>
                 <Kpi.Title>Unchanged Outcomes</Kpi.Title>
               </Kpi.Header>
@@ -258,7 +270,7 @@ export function DriftLabPage() {
               <Kpi.Footer>Identical outcome across versions</Kpi.Footer>
             </Kpi>
 
-            <Kpi surface className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+            <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
               <Kpi.Header>
                 <Kpi.Title>Flipped Decisions</Kpi.Title>
                 <Kpi.Icon tone={report.flippedCount > 0 ? 'bad' : 'good'}>
@@ -276,7 +288,7 @@ export function DriftLabPage() {
               <Kpi.Footer>Cases routed to a new outcome</Kpi.Footer>
             </Kpi>
 
-            <Kpi surface className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+            <Kpi surface className="rounded-2xl border-border bg-card shadow-none">
               <Kpi.Header>
                 <Kpi.Title>Drift Flip Rate</Kpi.Title>
               </Kpi.Header>
@@ -291,20 +303,19 @@ export function DriftLabPage() {
             </Kpi>
           </div>
 
-          {/* PanelUI BarChart Comparison + Transition Matrix */}
           <div className="grid gap-4 lg:grid-cols-12">
-            <Card className="min-w-0 overflow-hidden rounded-2xl border-[#E4EBE6] bg-white shadow-none lg:col-span-7">
+            <Card className="min-w-0 overflow-hidden rounded-2xl border-border bg-card shadow-none lg:col-span-7">
               <Card.Content className="pt-6">
                 <BarChart
                   data={comparisonData}
                   xDataKey="outcome"
                   cornerRadius={4}
-                  aspectRatio={2.2}
-                  label="Shadow-Mode Outcome Shift"
+                  aspectRatio={2.1}
+                  label="Baseline vs Candidate Outcome Distribution"
                 >
                   <BarChart.Header
-                    title="Shadow-Mode Outcome Shift"
-                    value={`${report.flippedCount} flipped`}
+                    title="Outcome Shift Comparison"
+                    value={`${report.flipRatePercent}% drift`}
                     caption={`${baselineLabel} vs ${candidateLabel}`}
                     legend
                     labels={{
@@ -313,8 +324,8 @@ export function DriftLabPage() {
                     }}
                   />
                   <BarChart.Grid rows={4} />
-                  <BarChart.Bar dataKey="baseline" color="chart-5" />
-                  <BarChart.Bar dataKey="candidate" color="primary" />
+                  <BarChart.Bar dataKey="baseline" color="info" />
+                  <BarChart.Bar dataKey="candidate" color="warning" />
                   <BarChart.XAxis />
                   <BarChart.YAxis />
                   <BarChart.Tooltip
@@ -328,26 +339,26 @@ export function DriftLabPage() {
             </Card>
 
             <div className="lg:col-span-5">
-              <Frame className="h-full rounded-2xl border-[#E4EBE6] bg-[#EAF2ED]">
+              <Frame className="h-full rounded-2xl border-border bg-surface">
                 <Frame.Header>
                   <Frame.Title>Outcome Transition Matrix</Frame.Title>
                   <Frame.Action>{report.transitionMatrix.length} shift pattern(s)</Frame.Action>
                 </Frame.Header>
-                <Frame.Panel className="rounded-t-2xl border-[#E4EBE6] bg-white">
+                <Frame.Panel className="rounded-t-2xl border-border bg-card">
                   {report.transitionMatrix.length === 0 ? (
-                    <div className="p-6 text-center text-sm text-[#748078]">
+                    <div className="p-6 text-center text-sm text-muted-foreground">
                       Zero outcome flips detected between these two versions.
                     </div>
                   ) : (
                     report.transitionMatrix.map((tr) => (
                       <Frame.Row key={`${tr.from}-${tr.to}`} className="justify-between">
                         <Frame.Content>
-                          <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-semibold text-[#18221D]">
+                          <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-semibold text-foreground">
                             <span>{tr.from}</span>
-                            <ArrowRight className="size-3.5 text-[#748078]" aria-hidden="true" />
-                            <span className="text-[#7A5600]">{tr.to}</span>
+                            <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                            <span className="text-warning-foreground">{tr.to}</span>
                           </div>
-                          <Frame.Description className="text-xs text-[#748078]">
+                          <Frame.Description className="text-xs text-muted-foreground">
                             Deterministic branch divergence
                           </Frame.Description>
                         </Frame.Content>
@@ -364,8 +375,18 @@ export function DriftLabPage() {
             </div>
           </div>
 
-          {/* Case-by-case Replay Table */}
-          <Card className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+          {candidateShareData.length > 0 && (
+            <Card className="rounded-2xl border-border bg-card shadow-none">
+              <Card.Content className="pt-6">
+                <PaneloPieChart
+                  data={candidateShareData}
+                  title={`Candidate Outcome Share (${candidateLabel})`}
+                />
+              </Card.Content>
+            </Card>
+          )}
+
+          <Card className="rounded-2xl border-border bg-card shadow-none">
             <Card.Header>
               <Card.Title className="text-base">Replayed Historical Payloads</Card.Title>
               <Card.Description>
@@ -411,16 +432,16 @@ export function DriftLabPage() {
                       onClick={() => setSelectedCase(c)}
                       className="cursor-pointer"
                     >
-                      <Table.Cell className="max-w-xs truncate font-mono text-xs text-[#18221D]">
+                      <Table.Cell className="max-w-xs truncate font-mono text-xs text-foreground">
                         {JSON.stringify(c.inputPayload)}
                       </Table.Cell>
-                      <Table.Cell className="font-mono text-xs text-[#18221D]">
+                      <Table.Cell className="font-mono text-xs text-muted-foreground">
                         {c.baselineOutcome}
                       </Table.Cell>
-                      <Table.Cell className="font-mono text-xs font-semibold text-[#18221D]">
+                      <Table.Cell className="font-mono text-xs font-semibold text-foreground">
                         {c.candidateOutcome}
                       </Table.Cell>
-                      <Table.Cell className="text-xs text-[#748078]">
+                      <Table.Cell className="text-xs text-muted-foreground">
                         {c.firstDivergence
                           ? `Step ${c.firstDivergence.step}: ${c.firstDivergence.baselineNode}`
                           : 'Identical path'}
@@ -439,7 +460,6 @@ export function DriftLabPage() {
         </>
       )}
 
-      {/* Side-by-Side Trace Diff Sheet */}
       <Sheet side="right" open={Boolean(selectedCase)} onOpenChange={(open) => !open && setSelectedCase(null)}>
         <Sheet.Content className="w-[min(46rem,calc(100vw-2rem))]">
           {selectedCase && (
@@ -450,14 +470,14 @@ export function DriftLabPage() {
               />
               <Sheet.Body className="flex flex-col gap-4">
                 <div>
-                  <h3 className="text-xs font-semibold text-[#748078]">Historical Input Payload</h3>
-                  <pre className="mt-1.5 overflow-auto rounded-xl border border-[#E4EBE6] bg-[#F2F8F5] p-3 font-mono text-xs text-[#18221D]">
+                  <h3 className="text-xs font-semibold text-muted-foreground">Historical Input Payload</h3>
+                  <pre className="mt-1.5 overflow-auto rounded-xl border border-border bg-code p-3 font-mono text-xs text-code-foreground">
                     {JSON.stringify(selectedCase.inputPayload, null, 2)}
                   </pre>
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Card size="sm" className="rounded-2xl border-[#E4EBE6] bg-white shadow-none">
+                  <Card size="sm" className="rounded-2xl border-border bg-surface shadow-none">
                     <Card.Header className="pb-2">
                       <Card.Title className="text-xs">{baselineLabel}</Card.Title>
                       <Card.Description className="font-mono text-xs">
@@ -485,9 +505,9 @@ export function DriftLabPage() {
                     </Card.Content>
                   </Card>
 
-                  <Card size="sm" className="rounded-2xl border-[#30C777] bg-white shadow-none">
+                  <Card size="sm" className="rounded-2xl border-success/40 bg-surface shadow-none">
                     <Card.Header className="pb-2">
-                      <Card.Title className="text-xs text-[#145A32]">{candidateLabel}</Card.Title>
+                      <Card.Title className="text-xs text-success-foreground">{candidateLabel}</Card.Title>
                       <Card.Description className="font-mono text-xs">
                         {selectedCase.candidateOutcome}
                       </Card.Description>
