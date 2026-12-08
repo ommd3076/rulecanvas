@@ -1050,13 +1050,13 @@ export function PolicyStudioPage() {
               const isPass = check.status === 'PASS';
               const isWarn = check.status === 'WARN';
               const shortLabel =
-                check.id === 'dead_rules'
+                check.id === 'dead_rule_detection'
                   ? 'Reachability'
-                  : check.id === 'loops'
-                    ? 'Acyclic Graph'
-                    : check.id === 'missing_paths'
-                      ? 'Branch Paths'
-                      : check.id === 'threshold_gaps'
+                  : check.id === 'loop_prevention'
+                    ? 'Acyclic'
+                    : check.id === 'missing_path_guard'
+                      ? 'Branches'
+                      : check.id === 'numeric_threshold_gap'
                         ? 'Thresholds'
                         : check.name;
               return (
