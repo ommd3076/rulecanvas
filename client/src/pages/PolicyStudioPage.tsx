@@ -1051,13 +1051,13 @@ export function PolicyStudioPage() {
               const isWarn = check.status === 'WARN';
               const shortLabel =
                 check.id === 'dead_rule_detection'
-                  ? 'Reachability'
+                  ? 'Reachable'
                   : check.id === 'loop_prevention'
                     ? 'Acyclic'
                     : check.id === 'missing_path_guard'
                       ? 'Branches'
                       : check.id === 'numeric_threshold_gap'
-                        ? 'Thresholds'
+                        ? 'Bounds'
                         : check.name;
               return (
                 <button
