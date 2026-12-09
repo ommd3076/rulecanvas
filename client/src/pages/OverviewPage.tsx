@@ -7,6 +7,7 @@ import { BarChart } from '@/components/panelui/bar-chart';
 import { Button } from '@/components/panelui/button';
 import { Chip } from '@/components/panelui/chip';
 import { PieChart } from '@/components/panelui/pie-chart';
+import { RingChart } from '@/components/panelui/ring-chart';
 import { RollingNumber } from '@/components/panelui/rolling-number';
 import { Sheet } from '@/components/panelui/sheet';
 import { Spinner } from '@/components/panelui/spinner';
@@ -37,6 +38,7 @@ export function OverviewPage() {
     Array<{ date: string; approved: number; escalated: number; blocked: number; total: number }>
   >([]);
   const [volumeStyle, setVolumeStyle] = useState<'area' | 'bars'>('area');
+  const [shareStyle, setShareStyle] = useState<'rings' | 'donut'>('rings');
   const [selectedRun, setSelectedRun] = useState<EvaluationRun | null>(null);
 
   useEffect(() => {
@@ -70,6 +72,13 @@ export function OverviewPage() {
     totals.totalDecisions > 0
       ? Math.round((totals.approvedCount / totals.totalDecisions) * 100)
       : 0;
+
+  const totalSafe = Math.max(totals.totalDecisions, 1);
+  const ringData = [
+    { label: 'Approved', value: totals.approvedCount, maxValue: totalSafe, color: 'success' as const },
+    { label: 'Escalated', value: totals.escalatedCount, maxValue: totalSafe, color: 'warning' as const },
+    { label: 'Blocked', value: totals.blockedCount, maxValue: totalSafe, color: 'destructive' as const },
+  ];
 
   const pieData = [
     { label: 'Approved', value: totals.approvedCount, color: 'success' as const },
@@ -286,21 +295,80 @@ export function OverviewPage() {
         </section>
 
         <section className="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-5 lg:col-span-4">
-          <PieChart
-            data={pieData.length > 0 ? pieData : [{ label: 'Empty', value: 1, color: 'primary' }]}
-            innerRadius={0.6}
-            animationDuration={220}
-            label="Outcome Distribution"
-          >
-            <PieChart.Header
-              title="Outcome Share"
-              value={`${approvalRate}%`}
-              caption="Auto-cleared proportion"
-            />
-            <PieChart.Slices cornerRadius={4} />
-            <PieChart.Center defaultLabel="Receipts" />
-            <PieChart.Legend />
-          </PieChart>
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-xs font-medium text-muted-foreground">Outcome Share</h2>
+              <div className="mt-0.5 flex items-baseline gap-2">
+                <span className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                  {approvalRate}%
+                </span>
+                <span className="text-xs text-muted-foreground">Auto-cleared</span>
+              </div>
+            </div>
+
+            <Chip.Group
+              multiple={false}
+              value={[shareStyle]}
+              onValueChange={(vals) => {
+                const next = vals[0] as 'rings' | 'donut' | undefined;
+                if (next) setShareStyle(next);
+              }}
+              aria-label="Outcome share chart style"
+            >
+              <Chip value="rings" size="sm">
+                Rings
+              </Chip>
+              <Chip value="donut" size="sm">
+                Donut
+              </Chip>
+            </Chip.Group>
+          </div>
+
+          {shareStyle === 'rings' ? (
+            <RingChart
+              data={ringData}
+              size={196}
+              strokeWidth={11}
+              ringGap={8}
+              animationDuration={320}
+              label="Outcome Distribution Rings"
+            >
+              <RingChart.Ring index={0} />
+              <RingChart.Ring index={1} />
+              <RingChart.Ring index={2} />
+              <RingChart.Center>
+                {(ring) => {
+                  const target = ring ?? ringData[0];
+                  const pct = Math.round((target.value / Math.max(1, target.maxValue)) * 100);
+                  return (
+                    <>
+                      <div className="text-[11px] text-muted-foreground">{target.label}</div>
+                      <div className="font-heading text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                        {pct}%
+                      </div>
+                      <div className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                        {target.value}/{target.maxValue}
+                      </div>
+                    </>
+                  );
+                }}
+              </RingChart.Center>
+              <RingChart.Legend showValue />
+            </RingChart>
+          ) : (
+            <PieChart
+              data={pieData.length > 0 ? pieData : [{ label: 'Empty', value: 1, color: 'primary' }]}
+              size={196}
+              innerRadius={0.78}
+              padAngle={5}
+              animationDuration={240}
+              label="Outcome Distribution"
+            >
+              <PieChart.Slices cornerRadius={8} />
+              <PieChart.Center defaultLabel="Receipts" />
+              <PieChart.Legend />
+            </PieChart>
+          )}
         </section>
       </div>
 
