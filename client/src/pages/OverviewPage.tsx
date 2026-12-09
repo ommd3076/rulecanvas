@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, GitCompareArrows, Workflow } from 'lucide-react';
+import { AreaChart } from '@/components/panelui/area-chart';
 import { Badge } from '@/components/panelui/badge';
 import { BarChart } from '@/components/panelui/bar-chart';
 import { Button } from '@/components/panelui/button';
+import { Chip } from '@/components/panelui/chip';
 import { PieChart } from '@/components/panelui/pie-chart';
 import { RollingNumber } from '@/components/panelui/rolling-number';
 import { Sheet } from '@/components/panelui/sheet';
@@ -34,6 +36,7 @@ export function OverviewPage() {
   const [dailySeries, setDailySeries] = useState<
     Array<{ date: string; approved: number; escalated: number; blocked: number; total: number }>
   >([]);
+  const [volumeStyle, setVolumeStyle] = useState<'area' | 'bars'>('area');
   const [selectedRun, setSelectedRun] = useState<EvaluationRun | null>(null);
 
   useEffect(() => {
@@ -154,39 +157,132 @@ export function OverviewPage() {
 
       <div className="grid gap-4 lg:grid-cols-12">
         <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-5 lg:col-span-8">
-          <BarChart
-            data={chartSeries}
-            xDataKey="day"
-            stacked
-            cornerRadius={4}
-            aspectRatio={2.35}
-            label="Decision Volume by Outcome"
-          >
-            <BarChart.Header
-              title="Decision Volume"
-              value={<RollingNumber value={totals.totalDecisions} />}
-              caption="Daily receipts grouped by outcome"
-              legend
-              labels={{
-                approved: 'Approved',
-                escalated: 'Escalated',
-                blocked: 'Blocked',
-              }}
-            />
-            <BarChart.Grid rows={4} />
-            <BarChart.Bar dataKey="approved" color="success" />
-            <BarChart.Bar dataKey="escalated" color="warning" />
-            <BarChart.Bar dataKey="blocked" color="destructive" />
-            <BarChart.XAxis />
-            <BarChart.YAxis />
-            <BarChart.Tooltip
-              labels={{
-                approved: 'Approved',
-                escalated: 'Escalated',
-                blocked: 'Blocked',
-              }}
-            />
-          </BarChart>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xs font-medium text-muted-foreground">Decision Volume</h2>
+              <div className="mt-0.5 flex items-baseline gap-2.5">
+                <span className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                  <RollingNumber value={totals.totalDecisions} />
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Daily receipts grouped by outcome
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-xs bg-success" aria-hidden="true" />
+                  Approved
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-xs bg-warning" aria-hidden="true" />
+                  Escalated
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-xs bg-destructive" aria-hidden="true" />
+                  Blocked
+                </span>
+              </div>
+
+              <Chip.Group
+                multiple={false}
+                value={[volumeStyle]}
+                onValueChange={(vals) => {
+                  const next = vals[0] as 'area' | 'bars' | undefined;
+                  if (next) setVolumeStyle(next);
+                }}
+                aria-label="Decision volume chart style"
+              >
+                <Chip value="area" size="sm">
+                  Area
+                </Chip>
+                <Chip value="bars" size="sm">
+                  Bars
+                </Chip>
+              </Chip.Group>
+            </div>
+          </div>
+
+          {volumeStyle === 'area' ? (
+            <AreaChart
+              data={chartSeries}
+              xDataKey="day"
+              stacked
+              curve="monotone"
+              aspectRatio={2.6}
+              animationDuration={280}
+              label="Decision Volume by Outcome"
+            >
+              <AreaChart.Grid rows={4} dashArray="3 5" opacity={0.75} />
+              <AreaChart.Area
+                dataKey="approved"
+                color="success"
+                texture="dots"
+                dotSize={2}
+                dotGap={5}
+                fillOpacity={0.62}
+                gradientToOpacity={0.05}
+                strokeWidth={1.75}
+              />
+              <AreaChart.Area
+                dataKey="escalated"
+                color="warning"
+                texture="dots"
+                dotSize={2}
+                dotGap={5}
+                fillOpacity={0.62}
+                gradientToOpacity={0.05}
+                strokeWidth={1.75}
+              />
+              <AreaChart.Area
+                dataKey="blocked"
+                color="destructive"
+                texture="dots"
+                dotSize={2}
+                dotGap={5}
+                fillOpacity={0.62}
+                gradientToOpacity={0.05}
+                strokeWidth={1.75}
+              />
+              <AreaChart.XAxis />
+              <AreaChart.YAxis />
+              <AreaChart.Tooltip
+                labels={{
+                  approved: 'Approved',
+                  escalated: 'Escalated',
+                  blocked: 'Blocked',
+                }}
+              />
+            </AreaChart>
+          ) : (
+            <BarChart
+              data={chartSeries}
+              xDataKey="day"
+              stacked
+              barWidth={24}
+              stackGap={3}
+              cornerRadius={5}
+              aspectRatio={2.6}
+              animationDuration={280}
+              label="Decision Volume by Outcome"
+            >
+              <BarChart.Grid rows={4} />
+              <BarChart.Bar dataKey="approved" color="success" />
+              <BarChart.Bar dataKey="escalated" color="warning" />
+              <BarChart.Bar dataKey="blocked" color="destructive" />
+              <BarChart.XAxis />
+              <BarChart.YAxis />
+              <BarChart.Tooltip
+                labels={{
+                  approved: 'Approved',
+                  escalated: 'Escalated',
+                  blocked: 'Blocked',
+                }}
+              />
+            </BarChart>
+          )}
         </section>
 
         <section className="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-5 lg:col-span-4">
