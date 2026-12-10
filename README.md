@@ -60,8 +60,10 @@ RuleCanvas by ENNORM lets risk, treasury, and compliance engineering teams visua
 
 ## Demo Accounts
 
-| Role | Email | Password | Capabilities |
-| :--- | :--- | :--- | :--- |
-| **Admin** | `admin@ennorm.io` | `Admin@123` | Full governance, RBAC user/session management, compile/publish, escalation adjudication |
-| **Architect** | `architect@ennorm.io` | `Architect@123` | Edit Policy Graphs, run 4-Point Safety Checker, publish versions, simulate drift |
-| **Reviewer** | `reviewer@ennorm.io` | `Reviewer@123` | Inspect rule traces and adjudicate Escalation Review Queue cases |
+The demo accounts are created by the seed script (`npm run seed`), which also runs on server start when the database is empty.
+
+| Role | Email | Capabilities |
+| :--- | :--- | :--- |
+| **Admin** | `admin@ennorm.io` | Full governance, RBAC user/session management, compile/publish, escalation adjudication |
+| **Architect** | `architect@ennorm.io` | Edit Policy Graphs, run 4-Point Safety Checker, publish versions, simulate drift |
+| **Reviewer** | `reviewer@ennorm.io` | Inspect rule traces and adjudicate Escalation Review Queue cases |
