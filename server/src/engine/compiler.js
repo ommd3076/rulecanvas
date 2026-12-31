@@ -20,11 +20,13 @@ function normalizeNodesAndEdges(policy) {
  * Collects numeric comparison constraints from condition nodes and logic groups
  * so the threshold gap detector can spot uncovered equality boundaries.
  */
+const VALID_OPERATORS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in']);
+
 function collectNumericConstraints(nodes) {
   const byField = new Map();
 
   const record = (field, operator, value, nodeId, label) => {
-    if (typeof value !== 'number' || Number.isNaN(value)) return;
+    if (typeof value !== 'number' || !Number.isFinite(value)) return;
     if (!['gt', 'gte', 'lt', 'lte', 'eq', 'neq'].includes(operator)) return;
     if (!byField.has(field)) {
       byField.set(field, []);
@@ -175,6 +177,16 @@ export function compilePolicyGraph(policy) {
   const missingPathNodes = new Set();
   const missingPathReasons = [];
 
+  const seenNodeIds = new Set();
+  for (const node of nodes) {
+    if (seenNodeIds.has(node.id)) {
+      missingPathNodes.add(node.id);
+      missingPathReasons.push(`Duplicate node id "${node.id}" detected in Policy Graph.`);
+    } else {
+      seenNodeIds.add(node.id);
+    }
+  }
+
   for (const edge of edges) {
     if (!nodeMap.has(edge.source) || !nodeMap.has(edge.target)) {
       if (nodeMap.has(edge.source)) missingPathNodes.add(edge.source);
@@ -208,6 +220,12 @@ export function compilePolicyGraph(policy) {
             `"${node.label || node.id}" references unknown or unset schema field "${refField || ''}".`
           );
         }
+        if (!VALID_OPERATORS.has(node.config?.operator)) {
+          missingPathNodes.add(node.id);
+          missingPathReasons.push(
+            `"${node.label || node.id}" uses unsupported operator "${node.config?.operator || ''}".`
+          );
+        }
       } else if (node.type === 'logic_group') {
         const conds = node.config?.conditions || [];
         if (conds.length === 0) {
@@ -219,6 +237,12 @@ export function compilePolicyGraph(policy) {
             missingPathNodes.add(node.id);
             missingPathReasons.push(
               `Logic Group "${node.label || node.id}" references unknown field "${c?.field || ''}".`
+            );
+          }
+          if (!VALID_OPERATORS.has(c?.operator)) {
+            missingPathNodes.add(node.id);
+            missingPathReasons.push(
+              `Logic Group "${node.label || node.id}" uses unsupported operator "${c?.operator || ''}".`
             );
           }
         }
@@ -291,13 +315,16 @@ export function compilePolicyGraph(policy) {
             thresholdOffending.add(ltC.nodeId);
           }
         } else if (ltC.value < gtC.value) {
-          // Case B: Open middle interval gap when strict bounds leave [lt, gt] unguarded
-          const hasBridge = constraints.some(
-            (c) =>
-              (c.operator === 'gte' || c.operator === 'lte' || c.operator === 'eq') &&
-              c.value >= ltC.value &&
-              c.value <= gtC.value
+          // Case B: Open middle interval gap when strict bounds leave [lt, gt] uncovered.
+          // Only treat the interval as bridged when gte/lte rules actually cover all of [lt, gt].
+          const coveredBySingleGte = gteVals.some((c) => c.value <= ltC.value);
+          const coveredBySingleLte = lteVals.some((c) => c.value >= gtC.value);
+          const coveredByPair = lteVals.some(
+            (lteC) =>
+              lteC.value >= ltC.value &&
+              gteVals.some((gteC) => gteC.value <= gtC.value && gteC.value <= lteC.value)
           );
+          const hasBridge = coveredBySingleGte || coveredBySingleLte || coveredByPair;
           if (!hasBridge && constraints.length <= 4) {
             thresholdWarnings.push(
               `Interval gap on "${fieldName}": values between ${ltC.value} and ${gtC.value} fall into fallback branches.`

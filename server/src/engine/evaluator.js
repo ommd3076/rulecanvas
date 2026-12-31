@@ -58,6 +58,10 @@ export function computePolicyHash({ slug, fields = [], nodes = [], edges = [] })
     .digest('hex');
 }
 
+function hasOwn(obj, key) {
+  return obj !== null && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 /**
  * Strictly validates input payload against the policy's typed schema.
  * Never performs silent string-to-number or string-to-boolean coercion.
@@ -73,7 +77,7 @@ export function validateInputPayload(fields = [], inputPayload = {}) {
   }
 
   for (const field of fields) {
-    const val = inputPayload[field.name];
+    const val = hasOwn(inputPayload, field.name) ? inputPayload[field.name] : undefined;
     const isMissing = val === undefined || val === null || val === '';
 
     if (isMissing) {
@@ -121,7 +125,7 @@ export function validateInputPayload(fields = [], inputPayload = {}) {
 }
 
 function evaluateSingleCondition(cond, payload) {
-  const actual = payload[cond.field];
+  const actual = hasOwn(payload, cond.field) ? payload[cond.field] : undefined;
   const expected = cond.value;
 
   switch (cond.operator) {
@@ -145,7 +149,8 @@ function evaluateSingleCondition(cond, payload) {
 }
 
 function formatConditionDetails(cond, payload, result) {
-  const actual = JSON.stringify(payload[cond.field]);
+  const rawActual = hasOwn(payload, cond.field) ? payload[cond.field] : undefined;
+  const actual = JSON.stringify(rawActual);
   const expected = JSON.stringify(cond.value);
   return `${cond.field} (${actual}) ${cond.operator} ${expected} -> ${result ? 'TRUE' : 'FALSE'}`;
 }

@@ -180,3 +180,73 @@ test('Shadow-Mode Drift Simulator quantifies flips between v1 and stricter v2', 
   assert.equal(drift.transitionMatrix[0].to, 'HOLD_COMPLIANCE');
   assert.equal(drift.transitionMatrix[0].count, 1);
 });
+
+test('Policy Compiler rejects unsupported operators and duplicate node IDs', () => {
+  const badOp = structuredClone(validGraph);
+  badOp.nodes[2].config.operator = 'approx_eq';
+  const opReport = compilePolicyGraph(badOp);
+  assert.equal(opReport.valid, false);
+  const opCheck = opReport.checks.find((c) => c.id === 'missing_path_guard');
+  assert.equal(opCheck.status, 'FAIL');
+  assert.match(opCheck.details.join(' '), /unsupported operator/i);
+
+  const dupNode = structuredClone(validGraph);
+  dupNode.nodes.push(structuredClone(dupNode.nodes[2]));
+  const dupReport = compilePolicyGraph(dupNode);
+  assert.equal(dupReport.valid, false);
+  const dupCheck = dupReport.checks.find((c) => c.id === 'missing_path_guard');
+  assert.match(dupCheck.details.join(' '), /Duplicate node id/i);
+});
+
+test('Policy Compiler flags interval gap when only an isolated point equality exists inside [lt, gt]', () => {
+  const intervalGap = structuredClone(validGraph);
+  intervalGap.nodes[2] = {
+    id: 'n_amount',
+    type: 'condition',
+    label: 'Above 80k',
+    position: { x: 400, y: 100 },
+    config: { field: 'amount_usd', operator: 'gt', value: 80000 },
+  };
+  intervalGap.nodes.push(
+    {
+      id: 'n_amount_lt',
+      type: 'condition',
+      label: 'Below 20k',
+      position: { x: 500, y: 200 },
+      config: { field: 'amount_usd', operator: 'lt', value: 20000 },
+    },
+    {
+      id: 'n_amount_eq',
+      type: 'condition',
+      label: 'Exactly 50k',
+      position: { x: 600, y: 260 },
+      config: { field: 'amount_usd', operator: 'eq', value: 50000 },
+    }
+  );
+  intervalGap.edges = intervalGap.edges.map((e) =>
+    e.id === 'e5' ? { ...e, target: 'n_amount_lt' } : e
+  );
+  intervalGap.edges.push(
+    { id: 'e6', source: 'n_amount_lt', target: 'out_clear', port: 'true' },
+    { id: 'e7', source: 'n_amount_lt', target: 'n_amount_eq', port: 'false' },
+    { id: 'e8', source: 'n_amount_eq', target: 'out_hold', port: 'true' },
+    { id: 'e9', source: 'n_amount_eq', target: 'out_clear', port: 'false' }
+  );
+  const report = compilePolicyGraph(intervalGap);
+  const gapCheck = report.checks.find((c) => c.id === 'numeric_threshold_gap');
+  assert.equal(gapCheck.status, 'WARN');
+  assert.match(gapCheck.message, /20000 and 80000/);
+
+  // Non-finite numeric thresholds must not emit spurious boundary warnings
+  const infGraph = structuredClone(validGraph);
+  infGraph.nodes[2].config = { field: 'amount_usd', operator: 'gt', value: Number.POSITIVE_INFINITY };
+  const infReport = compilePolicyGraph(infGraph);
+  assert.equal(infReport.checks.find((c) => c.id === 'numeric_threshold_gap').status, 'PASS');
+});
+
+test('Evaluator ignores inherited Object.prototype keys when validating payloads', () => {
+  const fields = [{ name: 'toString', type: 'string', required: true }];
+  const validation = validateInputPayload(fields, {});
+  assert.equal(validation.valid, false);
+  assert.equal(validation.errors[0].field, 'toString');
+});
